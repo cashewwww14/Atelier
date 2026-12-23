@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { makeRandom } from "@/lib/random";
 import { useReducedMotion } from "@/lib/env";
+import { useScene } from "@/lib/scene-state";
 
 /**
  * Dry leaves drifting across the page.
@@ -241,8 +242,9 @@ function Leaf({ geometry, size }: { geometry: LeafGeometry; size: number }) {
   );
 }
 
-export function Foliage({ count = 34, seed = 0x1eaf }: { count?: number; seed?: number }) {
+export function Foliage({ count = 16, seed = 0x1eaf }: { count?: number; seed?: number }) {
   const reduced = useReducedMotion();
+  const { onHub } = useScene();
 
   const leaves = useMemo<Drifter[]>(() => {
     const rand = makeRandom(seed);
@@ -282,7 +284,7 @@ export function Foliage({ count = 34, seed = 0x1eaf }: { count?: number; seed?: 
         left: rand() * 150 - 25,
         top: rand() * 150 - 25,
         // Maples carry more detail, so they need the size to show it.
-        size: (isMaple ? 46 : 34) + rand() * 74,
+        size: (isMaple ? 34 : 24) + rand() * 40,
         // Very long, heavily staggered cycles. Between this and the distance,
         // no two leaves are ever at a comparable point in their track.
         delay: -rand() * 140,
@@ -300,7 +302,7 @@ export function Foliage({ count = 34, seed = 0x1eaf }: { count?: number; seed?: 
         // Faint enough to stay behind the content, solid enough that the
         // veins and lobes actually read — below about 0.2 the detail is there
         // in the markup and invisible on screen.
-        opacity: 0.3 + rand() * 0.28,
+        opacity: 0.26 + rand() * 0.24,
       };
     });
   }, [count, seed]);
@@ -308,7 +310,13 @@ export function Foliage({ count = 34, seed = 0x1eaf }: { count?: number; seed?: 
   if (reduced) return null;
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-[1] overflow-hidden">
+    // Thinned right out behind a page of text, where anything moving under the
+    // words is a distraction before it is an atmosphere.
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-0 z-[1] overflow-hidden transition-opacity duration-1000"
+      style={{ opacity: onHub ? 1 : 0.2 }}
+    >
       {leaves.map((leaf, i) => (
         <span
           key={i}

@@ -1,65 +1,75 @@
 #!/usr/bin/env bash
 # Optimize raw AI-generated GLB assets for the web.
 #
-# Source assets live outside the repo (~700MB total): each is low-poly or
+# Source assets live outside the repo (~750MB total): each is low-poly or
 # photogrammetry-dense geometry wrapped in 4096x4096 PNG PBR textures.
 # The textures are the real weight, so the pipeline is: cap resolution,
 # recompress to WebP, then meshopt the geometry. Dense scans get simplified
 # first via an explicit per-asset ratio.
 #
-# Usage: ./scripts/optimize-assets.sh
+# Usage: ./scripts/optimize-assets.sh            # everything
+#        ./scripts/optimize-assets.sh tiang-totem gapura   # just these slugs
+#
+# Runs up to four conversions at once; each one holds a 4K texture set in
+# memory, so more than that trades speed for swapping.
 set -euo pipefail
 
-SRC="/Users/ahmadzaky/Documents/Projects/Assets 3d"
+export SRC="${ASSET_SRC:-/Users/ahmadzaky/Documents/Projects/Assets 3d}"
 OUT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/public/models"
-GT="npx --yes @gltf-transform/cli@4.4.2"
-TEX_SIZE=1024
+export OUT
+export GT="${GLTF_TRANSFORM:-npx --yes @gltf-transform/cli@4.4.2}"
+JOBS=4
 
 mkdir -p "$OUT"
 
-# "<source name>|<output slug>|<simplify ratio, 0 = skip simplify>"
+# "<source name>|<output slug>|<simplify ratio, 0 = skip simplify>|<texture px>"
 #
-# The scene ships four models plus the figure — five total, by design. The two
-# entries at the bottom are commented-out spares: both are good assets that the
-# current narrative has no room for. Uncomment to regenerate one.
+# The marble bust (patung-setengah.glb) is not listed: its source is not the
+# "Patung setengah jadi" in the asset folder, which is a different, wooden one.
 ASSETS=(
-  "Kabin bengkel|kabin-bengkel|0"
-  "Meja kerja|meja-kerja|0"
-  "Batu rune|batu-rune|0.10"
-  "Tiang penunjuk|tiang-penunjuk|0.05"
-  # "Dinding perkakas|dinding-perkakas|0"
-  # "Sumur batu|sumur-batu|0.10"
+  # The four objects that are the navigation.
+  "Tiang totem|tiang-totem|0|1024"
+  "Meja kerja|meja-kerja|0|1024"
+  "Gapura|gapura|0|1024"
+  # The door.
+  "Gerbang ranting|gerbang-ranting|0.03|1024"
+  # Props, loaded only when their part of a page comes near.
+  "Dinding perkakas|dinding-perkakas|0|1024"
+  "Batu rune|batu-rune|0.05|1024"
+  "Tiang penunjuk|tiang-penunjuk|0.03|1024"
+  # Flowers at the feet of the hub objects. Small on screen, so small on disk.
+  "Harebell|harebell|0.14|512"
+  "Daisy|daisy|0.14|512"
+  "Cornflower|cornflower|0.14|512"
+  # Not used by any page at the moment.
+  # "Kabin bengkel|kabin-bengkel|0|1024"
 )
 
-for entry in "${ASSETS[@]}"; do
-  IFS='|' read -r name slug ratio <<< "$entry"
-  src="$SRC/$name.glb"
-  dst="$OUT/$slug.glb"
-
+convert() {
+  IFS='|' read -r name slug ratio tex <<< "$1"
+  local src="$SRC/$name.glb" dst="$OUT/$slug.glb"
   if [[ ! -f "$src" ]]; then
     echo "!! missing: $src" >&2
-    continue
+    return 1
   fi
 
-  args=(--compress meshopt --texture-compress webp --texture-size "$TEX_SIZE")
+  local args=(--compress meshopt --texture-compress webp --texture-size "$tex")
   if [[ "$ratio" == "0" ]]; then
     # Already decimated upstream; simplifying again only loses silhouette.
     args+=(--simplify false)
   else
-    args+=(--simplify true --simplify-ratio "$ratio" --simplify-error 0.005)
+    args+=(--simplify true --simplify-ratio "$ratio" --simplify-error 0.01)
   fi
 
-  echo "==> $name -> $slug.glb (ratio=$ratio)"
   $GT optimize "$src" "$dst" "${args[@]}" >/dev/null 2>&1 || {
     echo "!! failed: $name" >&2
-    continue
+    return 1
   }
+  echo "$name -> $slug.glb ($(du -k "$dst" | cut -f1)KB)"
+}
+export -f convert
 
-  before=$(du -m "$src" | cut -f1)
-  after_kb=$(du -k "$dst" | cut -f1)
-  echo "    ${before}MB -> $(( after_kb / 1024 )).$(( (after_kb % 1024) * 10 / 1024 ))MB (${after_kb}KB)"
-done
-
-echo
-echo "Done. Output in $OUT"
-ls -lh "$OUT"
+for entry in "${ASSETS[@]}"; do
+  slug="$(cut -d'|' -f2 <<< "$entry")"
+  if [[ $# -eq 0 || " $* " == *" $slug "* ]]; then printf '%s\0' "$entry"; fi
+done | xargs -0 -n1 -P"$JOBS" bash -c 'convert "$0"'

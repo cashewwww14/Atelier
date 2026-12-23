@@ -1,11 +1,22 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useState } from "react";
-import { HUB } from "@/data/hub";
+import { Component, type ReactNode } from "react";
+import { useReducedMotion } from "@/lib/env";
 import { useScene } from "@/lib/scene-state";
 
 const HubScene = dynamic(() => import("./HubScene").then((m) => m.HubScene), { ssr: false });
+
+/** A model that fails to load, or a lost context, must not take the page with it. */
+class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 /**
  * The 3D layer, mounted once in the root layout and never unmounted.
@@ -14,53 +25,28 @@ const HubScene = dynamic(() => import("./HubScene").then((m) => m.HubScene), { s
  * context teardown, a reload of four models, and a hard cut where the whole
  * design depends on continuity. Here it simply keeps running while the pages
  * change above it.
+ *
+ * It never takes the pointer. The page's own buttons and links sit over the
+ * stages, so hovering, clicking, tabbing and touching all go through real
+ * elements and the scene only reacts.
  */
 export function SceneRoot() {
-  const { focused, leaving, arrivedAt, enter, prefetch, entered } = useScene();
-  const [hovered, setHovered] = useState<string | null>(null);
-
-  // Warm the route the moment the pointer lands on its object. The exit
-  // animation gives the fetch a 950ms head start either way, but a route
-  // already in cache means the object never has to hang in the middle of the
-  // frame waiting for a page.
-  const onHoverChange = useCallback(
-    (id: string | null) => {
-      setHovered(id);
-      const item = id ? HUB.find((o) => o.id === id) : undefined;
-      if (item) prefetch(item.href);
-    },
-    [prefetch],
-  );
+  const { focused, leaving, exiting, onHub, entered, webgl } = useScene();
+  const reduced = useReducedMotion();
+  if (!webgl) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-0">
-      {/* Pointer events are enabled only on the hub, where the objects are
-          controls; inside a section the object is scenery behind the text. */}
-      {/* The pointer cursor is scoped to the canvas and driven declaratively.
-          Writing it to document.body turned every line of text on the page
-          into a pointer target the instant a mesh was hovered, which read as
-          the labels lighting up along with the object. */}
-      <div
-        className={[
-          "h-full",
-          focused === null && leaving === null && entered ? "pointer-events-auto" : "",
-          hovered ? "cursor-pointer" : "",
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
+      <Quiet>
         <HubScene
-          hovered={hovered}
-          onHoverChange={onHoverChange}
-          onActivate={(item) => enter(item.id, item.href)}
           focused={focused}
           leaving={leaving}
+          exiting={exiting}
+          onHub={onHub}
           entered={entered}
-          arrivedAt={arrivedAt}
+          reduced={reduced}
         />
-      </div>
+      </Quiet>
     </div>
   );
 }
-
-export { HUB };

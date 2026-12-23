@@ -26,8 +26,11 @@ export function useLenis(enabled = true) {
         duration: 1.05,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         wheelMultiplier: 0.95,
-        touchMultiplier: 1.6,
-        syncTouch: true,
+        // Touch keeps the platform's own scrolling. Replaying it from
+        // JavaScript costs a phone frames and fights its momentum.
+        syncTouch: false,
+        // The live interfaces inside the project pages scroll on their own.
+        allowNestedScroll: true,
       });
 
       const loop = (time: number) => {

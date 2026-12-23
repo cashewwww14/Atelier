@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* The hub stands in one row wherever the window is wider than it is tall, and
+   stacks everywhere else — a portrait tablet has more in common with a phone. */
+@custom-variant wide (@media (min-width: 640px) and (min-aspect-ratio: 1/1));
+
 /*
   Every colour below is derived from the models themselves.
 
@@ -23,7 +27,7 @@
   --color-ink: #22200e;
   --color-body: #36341e;
   --color-muted: #6d6a4f;
-  --color-faint: #8b876b;
+  --color-faint: #726e53;
 
   /* Lichen green — the signpost's moss */
   --color-moss: #50501d;
@@ -81,7 +85,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-moss);
   outline-offset: 3px;
-  border-radius: 3px;
 }
 
 @layer utilities {
@@ -101,21 +104,92 @@ body {
     text-wrap: pretty;
   }
 
-  /* Paper card — the one raised surface in the system. Shadows are warm and
-     shallow; a neutral grey drop shadow on cream reads as dirt. */
-  .card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-rule);
-    border-radius: 14px;
-    box-shadow:
-      0 1px 2px rgb(87 75 59 / 0.04),
-      0 8px 24px -12px rgb(87 75 59 / 0.14);
+}
+
+@layer components {
+  /* Small text that names or annotates. Garamond's italic does the job a row of
+     letterspaced capitals usually gets, and can be read at a glance. */
+  .label {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.125rem;
+    line-height: 1.3;
+    color: var(--color-muted);
   }
 
-  .card-raised {
-    box-shadow:
-      0 1px 2px rgb(87 75 59 / 0.05),
-      0 18px 48px -20px rgb(87 75 59 / 0.24);
+  .ink-link {
+    color: var(--color-ink);
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    transition: background-size 500ms var(--ease-out-expo);
+  }
+  .ink-link:hover {
+    background-size: 0 1px;
+    background-position: 100% 100%;
+  }
+
+  .button-solid,
+  .button-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 999px;
+    padding: 0.85rem 1.6rem;
+    font-size: 1rem;
+    line-height: 1;
+    transition:
+      background-color 400ms var(--ease-out-expo),
+      color 400ms var(--ease-out-expo),
+      border-color 400ms var(--ease-out-expo),
+      scale 200ms var(--ease-out-expo);
+  }
+  .button-solid {
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+  .button-solid:hover {
+    background: var(--color-moss);
+  }
+  .button-line {
+    border: 1px solid var(--color-edge);
+    color: var(--color-ink);
+  }
+  .button-line:hover {
+    border-color: var(--color-ink);
+  }
+  .button-solid:active,
+  .button-line:active {
+    scale: 0.97;
+  }
+
+  /* Underline that draws in from the left and leaves to the right. */
+  .nav-link {
+    position: relative;
+  }
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 calc(50% - 0.95em) 0;
+    height: 1.5px;
+    background: var(--color-moss);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 550ms var(--ease-out-expo);
+  }
+  /* The hub sets a caption right under the name, so the line has to stay close. */
+  .hub-label .nav-link::after {
+    bottom: -0.1em;
+  }
+  .nav-link:hover::after,
+  .nav-link[aria-current]::after,
+  .group:hover .nav-link::after,
+  .group:focus-visible .nav-link::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  /* Fades the page out under the nav instead of drawing a bar across it. */
+  .nav-veil {
+    background: linear-gradient(var(--color-surface) 55%, transparent);
   }
 }
 
@@ -181,21 +255,10 @@ body {
 @keyframes equaliser {
   0%,
   100% {
-    height: 5px;
+    transform: scaleY(0.35);
   }
   50% {
-    height: 13px;
-  }
-}
-
-/* A slow rise-and-settle, used for the figure so it never looks pasted on. */
-@keyframes figure-breathe {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -10px, 0);
+    transform: scaleY(1);
   }
 }
 
@@ -204,21 +267,100 @@ body {
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
   }
 }
 
-/* Opening curtain. `curtain-rise` lifts the title in from a soft blur;
-   `curtain-pulse` is the slow ring around the door, which reads as an
-   invitation without needing the word "click". */
-@keyframes curtain-rise {
-  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
-  to   { opacity: 1; transform: none;             filter: blur(0); }
+/* Reveals start hidden and are shown by script. No script, no hiding. */
+@media (scripting: none) {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
-@keyframes curtain-pulse {
-  0%   { opacity: 0.5; transform: scale(1); }
-  70%  { opacity: 0;   transform: scale(1.16); }
-  100% { opacity: 0;   transform: scale(1.16); }
+/* ---- Display type rising out of its own line ---- */
+.split-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* Room for descenders and side bearings inside the mask, taken back outside. */
+  padding: 0.08em 0.06em 0.24em;
+  margin: -0.08em -0.06em -0.24em;
+}
+.split-part {
+  display: inline-block;
+  transform: translateY(115%);
+}
+.split[data-play] .split-part {
+  animation: split-rise 1100ms var(--ease-out-expo) var(--d, 0ms) both;
+}
+@keyframes split-rise {
+  from { transform: translateY(115%) rotate(4deg); }
+  to   { transform: none; }
+}
+
+.rise {
+  animation: rise 1100ms var(--ease-out-expo) 260ms both;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.magnetic-body {
+  transform: translate3d(var(--mx, 0), var(--my, 0), 0);
+  transition: transform 500ms var(--ease-out-expo);
+}
+
+/* ---- The hub, before, during and after ---- */
+.hub-content {
+  opacity: 0;
+  transition: opacity 500ms linear;
+}
+.hub[data-entered] .hub-content {
+  opacity: 1;
+}
+.hub-line,
+.hub-label,
+.hub-hint,
+.hub-figure {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 900ms var(--ease-out-expo),
+    transform 1100ms var(--ease-out-expo);
+}
+.hub[data-entered] :is(.hub-line, .hub-label, .hub-hint, .hub-figure) {
+  opacity: 1;
+  transform: none;
+  transition-delay: 900ms;
+}
+.hub[data-entered] .hub-figure {
+  transition-delay: 450ms;
+}
+.hub-words {
+  transition: opacity 450ms var(--ease-out-expo), transform 800ms var(--ease-out-expo);
+}
+/* Something was picked up: everything else gets out of its way. */
+.hub[data-leaving] :is(.hub-words, .hub-label, .hub-hint, .hub-figure) {
+  opacity: 0;
+  transform: translateY(-14px);
+  transition-delay: 0ms;
+  transition-duration: 450ms;
+}
+.hub[data-leaving] .hub-figure {
+  transform: translateY(30px);
+}
+
+/* ---- Project pictures ---- */
+.shot {
+  transition: transform 1200ms var(--ease-out-expo);
+}
+.group:hover .shot,
+.group:focus-visible .shot {
+  transform: translateY(-3.5%) scale(1.025);
 }

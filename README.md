@@ -1,8 +1,8 @@
 # Atelier
 
-An interactive portfolio. Four objects from a workshop laid out on a cream
-field, with a small figure sitting in the middle. The objects *are* the
-navigation — there is no menu.
+An interactive portfolio. Four objects stand on a workshop floor with a small
+figure sitting among them, and picking one up is how you get around. Past the
+front page there is a plain menu too.
 
 ```bash
 npm run dev -- --port 3210    # port 3000 is taken by Grafana on this machine
@@ -13,40 +13,39 @@ npm run lint
 
 ## Rules the build holds to
 
-**Four 3D models, and no 3D background.** The cabin, the workbench, the rune
-stone and the signpost. The figure in the centre is a 2D illustration —
-it carries far more character than the model budget could have bought, and it
-keeps the budget for the four objects that are actually navigation.
+**The page decides where the 3D goes.** A DOM element registers itself as a
+*stage* (`src/lib/stage.ts`, `src/components/ui/Stage.tsx`). The canvas reads
+that element's rectangle every frame and stands the model inside it. Layout is
+therefore ordinary CSS, and a model cannot drift onto the text beside it.
 
-**One destination, one page.** Picking up an object routes to it; nothing
-scrolls to a section of the same page.
+**The 3D never restarts.** One canvas is mounted in the root layout. Picking
+something up carries that same object to its place on the next page; going back
+returns it to the floor. Phases live in `src/lib/scene-state.tsx`, movement in
+`src/components/canvas/WorkshopObject.tsx`.
 
-**The 3D never restarts.** The canvas is mounted once in the root layout, so a
-navigation is one continuous motion rather than two animations that happen to
-look alike. Picking something up runs in three beats — it flies off the side of
-the frame and fades (950ms), waits out of view while the next page mounts
-(520ms), then swings back in from the opposite side and parks as that page's
-backdrop, turning slowly as you scroll. Going back reverses it and every object
-returns to its slot. State is in `src/lib/scene-state.tsx`; the five poses are
-`HubItem.poseFor`.
+**One destination, one page.** Totem is About, workbench is Work, bust is Craft,
+gate is Contact. Each page ends with the next object, ready to be picked up.
+Order and models are in `src/data/hub.ts`.
+
+**It works without the 3D.** No WebGL means still pictures from `public/posters`
+in the same stages. `prefers-reduced-motion` drops the flights and reveals.
 
 | Route | What's there |
 |---|---|
-| `/` | The workshop — four objects and the figure |
+| `/` | The arch, then the workshop: four objects and the figure |
 | `/about` | History, education, the registered copyright |
-| `/work` | Seven projects |
-| `/work/[id]` | One project, with its interface running |
+| `/work` | Eight projects |
+| `/work/[id]` | One project, with its interface running; HERO adds a case study |
 | `/craft` | The stack |
 | `/contact` | Links |
 
-The loading curtain runs **once per visit**, not once per mount — its flag is
-module scope in `Preloader.tsx`. It lives inside the hub, so returning from a
-section remounts it, and component-local state would drop the curtain over a
-scene that has been loaded for minutes.
+The arch opens **once per visit**, not once per mount: its flag is module scope
+in `Preloader.tsx`, because returning to the hub remounts it.
 
 **The mockups run — they are not pictures.** Built from HTML, SVG, Web Audio,
 WebGL and a real recommender. Every button works; every figure inside them is
-invented sample data.
+invented sample data. HERO's regulations are made up as well: its repository
+puts OJK's internal documents under NDA, so none of them belong here.
 
 ## Moditium plays real music
 
@@ -97,28 +96,11 @@ synthesiser if even that fails.
 
 ### The player in the corner
 
-`NowPlaying.tsx` plays one track — set it in `src/data/music.ts` — from Apple's
-public preview asset, through an `<audio>` element this app owns. It starts
-itself, and has play/pause, volume and mute.
-
-**Owning the element is what makes those controls possible**, and that is the
-whole reason it is not Apple's embed iframe. The iframe plays the *full* song
-for a signed-in listener, but it is cross-origin: nothing outside it can start
-it, pause it, or touch its volume, because Apple exposes no API for that. Full
-playback and real controls are mutually exclusive here, so there is a link out
-to Apple Music for anyone who wants the whole thing.
-
-Autoplay is honest about what browsers permit. Chrome and Safari refuse audio
-until the visitor has interacted with the page, so it attempts playback on
-mount and, if refused, arms a listener and starts at their first click, key
-press or scroll. No prompt, no banner. Volume and mute persist in
-`localStorage`, and because the widget lives in the root layout the audio is
-never unmounted — playback carries across navigation.
-
-There is no option here that plays a full commercial song to every visitor,
-because none exists legally: a subscription grants a right to listen, never a
-right to broadcast. A MusicKit build was tried and removed — it needs a paid
-membership *and* a per-listener sign-in.
+`NowPlaying.tsx` plays one whole song, set in `src/data/music.ts`, through a
+YouTube embed driven by the IFrame Player API. The video stays visible because
+YouTube's terms forbid hiding it. Browsers refuse sound before a gesture, so it
+starts at the first click. It lives in the root layout, so it keeps playing
+across pages.
 
 The Web Audio synthesiser is still there as the backstop: it plays the "hear
 your mood" button, which has no recording by definition, and covers the case
@@ -158,7 +140,7 @@ Source models live outside the repo, in
 weight is 4096×4096 PNG textures.
 
 ```bash
-./scripts/optimize-assets.sh                        # 305 MB → 1.3 MB
+./scripts/optimize-assets.sh                        # 4K textures down to web size
 node scripts/cutout-figure.mjs <render.png>         # flood-fills the backdrop away
 ```
 
@@ -166,24 +148,11 @@ The cutout flood-fills inward from the border rather than thresholding on
 brightness — a threshold would also punch through the pale clock face and the
 light page edges of the books.
 
-Spare models (the stone well, the tool wall) are commented out in the optimise
-script: still good, just no room inside the four-object budget.
+Pass names to redo only some: `./scripts/optimize-assets.sh tiang-totem`.
 
-## Layout
+## Learned the hard way
 
-`src/data/hub.ts` holds every object's position, size and tilt as **fractions of
-the visible viewport**, and the DOM labels are derived from those same numbers.
-
-Three things already learned the hard way, worth not repeating:
-
-- Positions must be **proportional, not absolute**. The camera's visible area
-  grows with the window, so fixed world coordinates flung the four objects into
-  the corners of a large screen and left a hole in the middle.
-- Objects are normalised on their **longest axis**, not their height. The
-  workbench is twice as wide as it is tall; matching heights made it swallow
-  everything next to it while measuring the same.
-- Labels live in a **DOM overlay**. Anchoring them in 3D meant deriving
-  clearance from a bounding box that ignores tilt and parallax, and four labels
-  at four depths never optically aligned.
+- Objects are fitted to **both sides** of their stage. The workbench is twice as
+  wide as it is tall, and matching heights made it swallow its neighbours.
 - Never call `WEBGL_lose_context.loseContext()` in a React cleanup — the second
   mount gets a dead context and the canvas stays blank.

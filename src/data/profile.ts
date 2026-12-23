@@ -22,6 +22,18 @@ export const profile = {
 
   experience: [
     {
+      org: "Otoritas Jasa Keuangan × ITS",
+      role: "Project Manager & Business Analyst, capstone",
+      period: "Aug — Dec 2026",
+      place: "Surabaya",
+      points: [
+        "Manage the project for a team of five building HERO, a regulatory-analysis assistant for OJK's application development department.",
+        "Wrote the requirements, from charter and BRD to functional spec and traceability matrix, and planned eight sprints around them.",
+        "Run the weekly partner meeting and the phase-by-phase acceptance testing.",
+      ],
+      project: { label: "Read the HERO case study", href: "/work/hero" },
+    },
+    {
       org: "Alcon",
       logo: { src: "/logos/alcon.png", w: 351, h: 96, d: 21 },
       role: "Data Analyst, MS&T",
@@ -157,8 +169,9 @@ export const profile = {
   ],
 
   /**
-   * Grouped for the craft page. `weight` drives visual emphasis:
-   * 1 = daily driver, 0.5 = shipped with it and moved on.
+   * Grouped for the craft page. `weight` is how often a tool is picked up and
+   * sets the size its name is printed at: 1 = daily, 0.5 = shipped with it and
+   * moved on.
    */
   stack: [
     {

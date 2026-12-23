@@ -3,6 +3,7 @@ import { EB_Garamond, Inter, Karla } from "next/font/google";
 import { SceneRoot } from "@/components/canvas/SceneRoot";
 import { Foliage } from "@/components/ui/Foliage";
 import { NowPlaying } from "@/components/ui/NowPlaying";
+import { SiteNav } from "@/components/ui/SiteNav";
 import { SceneProvider } from "@/lib/scene-state";
 import { profile } from "@/data/profile";
 import "./globals.css";
@@ -11,6 +12,7 @@ import "./globals.css";
 // was the previous display face; its wobble read as playful rather than made.
 const garamond = EB_Garamond({
   subsets: ["latin"],
+  style: ["normal", "italic"],
   variable: "--font-garamond",
   display: "swap",
 });
@@ -31,6 +33,11 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3210",
+  ),
   title: `${profile.name} — ${profile.role}`,
   description:
     "An interactive portfolio: a workshop laid out on a cream field, holding systems that were built and used.",
@@ -63,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               silently swallowed every hover meant for the 3D objects beneath.
               Pages re-enable it on the parts that are actually interactive. */}
           <div className="pointer-events-none relative z-10">{children}</div>
+          <SiteNav />
           <NowPlaying />
         </SceneProvider>
       </body>

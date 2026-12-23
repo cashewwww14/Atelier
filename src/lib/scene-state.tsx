@@ -9,139 +9,153 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { objectForPath } from "@/data/hub";
+import { useReducedMotion } from "@/lib/env";
+import { input } from "@/lib/stage";
 
 /**
  * Shared state between the persistent 3D scene and the pages drawn over it.
  *
  * The canvas lives in the root layout so navigation never unmounts it. That is
- * what lets one object leave the hub, be gone while the next page loads, and
- * then swing back in as that page's backdrop — one continuous object rather
- * than two separate animations that happen to look alike.
- *
- * The journey has three beats, and the scene needs to be told about each:
- *
- *   leaving   the object flies off the side of the frame and fades out
- *   settling  it is off-stage; the new page is mounting
- *   focused   it swings back in, parks, and becomes scenery
+ * what lets one object leave the hub, hold the frame while the next page loads,
+ * and then stand in that page's opening — one continuous object rather than two
+ * animations that happen to look alike.
  */
-
 interface SceneState {
   /** Object owning the current route, or null on the hub. */
   focused: string | null;
   /** Object mid-exit, between the click and the route change. */
   leaving: string | null;
-  /**
-   * When the current route arrived, as a `performance.now()` stamp.
-   *
-   * A ref rather than state on purpose: the only consumer is the render loop,
-   * which reads it every frame anyway. Flipping a boolean on a timer would
-   * re-render the whole tree twice per navigation to tell it something it
-   * could work out itself.
-   */
-  arrivedAt: RefObject<number>;
-  /** Fly an object off the frame, then navigate. */
-  enter: (id: string, href: string) => void;
+  /** True while the current page is clearing out, whatever comes next. */
+  exiting: boolean;
+  /** Leave for another route: an object if it has one, a plain fade if not. */
+  go: (href: string) => void;
   /** Warm a route while the pointer is on its object, before any click. */
   prefetch: (href: string) => void;
   /** True on the hub, where the labels and name belong. */
   onHub: boolean;
   /**
-   * False until the visitor clicks through the opening curtain.
+   * False until the visitor walks through the opening arch.
    *
-   * Two things hang off this. The objects hold back — further away, dimmer,
-   * turning slowly — so the curtain has something alive behind it instead of a
-   * flat colour, and they settle into the arrangement only once someone has
-   * arrived. And the click itself is the user gesture browsers demand before
-   * any audio may play with sound, which is why the curtain is a door rather
-   * than a timer.
+   * The click itself is the user gesture browsers demand before any audio may
+   * play with sound, which is why the opening is a door rather than a timer.
    */
   entered: boolean;
   /** Open the door. Idempotent; the first call is the one that counts. */
   enterSite: () => void;
+  /** False where WebGL is missing, so pages show pictures of the models. */
+  webgl: boolean;
 }
 
 /** Fired on `window` when the curtain is opened, so the player can start. */
 export const ENTER_EVENT = "atelier:enter";
 
-/** Beat of stillness after arrival, before the object starts to retreat. */
-export const SETTLE_MS = 380;
-
-/** How long the retreat from the middle of the frame to the parked pose takes. */
-export const GLIDE_MS = 1250;
+/** Long enough for the object to take the middle of the frame. */
+export const EXIT_MS = 820;
+/** A page change with no object to follow only has to clear the text. */
+const FADE_MS = 300;
 
 const Context = createContext<SceneState | null>(null);
 
-/** Long enough for the object to clear the frame before the URL changes. */
-const EXIT_MS = 950;
+let webglSupport: boolean | null = null;
+function hasWebGL() {
+  if (webglSupport === null) {
+    try {
+      const canvas = document.createElement("canvas");
+      webglSupport = Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+    } catch {
+      webglSupport = false;
+    }
+  }
+  return webglSupport;
+}
+const noSubscription = () => () => {};
 
 export function SceneProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [leaving, setLeaving] = useState<string | null>(null);
+  const [exiting, setExiting] = useState(false);
   const exitTimer = useRef<number | null>(null);
-  const arrivedAt = useRef(0);
-  // Anyone landing straight on a section never sees the curtain, so there is
+  // Anyone landing straight on a section never sees the door, so there is
   // nothing to open — treat them as already inside.
   const [entered, setEntered] = useState(() => pathname !== "/");
+  const webgl = useSyncExternalStore(noSubscription, hasWebGL, () => true);
 
   const enterSite = useCallback(() => {
-    setEntered((already) => {
-      if (!already) window.dispatchEvent(new Event(ENTER_EVENT));
-      return true;
-    });
+    setEntered(true);
+    window.dispatchEvent(new Event(ENTER_EVENT));
   }, []);
 
-  const enter = useCallback(
-    (id: string, href: string) => {
+  const go = useCallback(
+    (href: string) => {
+      const path = href.split(/[?#]/)[0];
+      if (path === pathname) return;
       if (exitTimer.current) window.clearTimeout(exitTimer.current);
-      setLeaving(id);
-      // Navigate only once the object has visibly left, so the page does not
-      // cut in over a still frame.
-      exitTimer.current = window.setTimeout(() => router.push(href), EXIT_MS);
+      if (reduced) {
+        router.push(href);
+        return;
+      }
+      const target = objectForPath(path);
+      const travels = target !== null && target !== objectForPath(pathname);
+      setExiting(true);
+      setLeaving(travels ? target : null);
+      router.prefetch(href);
+      exitTimer.current = window.setTimeout(() => router.push(href), travels ? EXIT_MS : FADE_MS);
     },
-    [router],
+    [pathname, reduced, router],
   );
 
-  // On arrival, stamp the clock. The scene compares against it each frame to
-  // decide how far along the retreat is. Writing a ref is not a render, which
-  // is the whole point of doing it this way.
-  //
   // `leaving` is cleared *here*, not on the exit timer, and the difference is
   // the whole transition. `router.push` resolves asynchronously: clearing on
   // the timer opened a window where nothing was leaving and the pathname had
   // not changed yet, so every object fell back to its hub pose and the one
-  // just clicked flew home again before its section appeared. The gap is
-  // invisible against a warm dev server and plainly visible over a network.
+  // just clicked flew home again before its section appeared.
   useEffect(() => {
-    arrivedAt.current = performance.now();
+    input.hovered = null;
+    input.dragYaw = 0;
+    input.dragVelocity = 0;
     // The router is the external system this effect synchronises against, and
-    // a route landing is an event from it — exactly the case the rule cannot
-    // see. It costs one render per navigation, at the only moment the answer
-    // can be known.
+    // a route landing is an event from it.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLeaving(null);
+    setExiting(false);
+    // A pending exit belongs to the page that was just left — the browser's
+    // back button can land somewhere else before it fires.
+    return () => {
+      if (exitTimer.current) window.clearTimeout(exitTimer.current);
+    };
   }, [pathname]);
 
-  // Hovering an object is a good bet that it is about to be clicked, and a
-  // route already in the cache changes hands in a frame or two.
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      input.x = (e.clientX / window.innerWidth) * 2 - 1;
+      input.y = 1 - (e.clientY / window.innerHeight) * 2;
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, []);
+
   const prefetch = useCallback((href: string) => router.prefetch(href), [router]);
 
   const value = useMemo<SceneState>(
     () => ({
       focused: objectForPath(pathname),
       leaving,
-      arrivedAt,
-      enter,
+      exiting,
+      go,
       prefetch,
       onHub: pathname === "/",
       entered,
       enterSite,
+      webgl,
     }),
-    [pathname, leaving, enter, prefetch, entered, enterSite],
+    [pathname, leaving, exiting, go, prefetch, entered, enterSite, webgl],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

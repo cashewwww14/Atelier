@@ -177,101 +177,100 @@ export function NowPlaying() {
 
   if (!mounted) return null;
 
+  const audible = playing && !muted && volume > 0;
+
   return (
-    /* Top centre. The hub puts an object and a label in all four corners, so
-       every corner and both flanks foul something — measured at 1512x860, the
-       right flank hits Craft, bottom-left hits Work, bottom-right hits
-       Contact. Only the band above the objects is clear, at every width,
-       because nothing in the composition reaches higher than about 110px.
-       The role line used to run along this band; it now sits under the name,
-       which leaves the whole top strip to the player at any width. */
+    /* Bottom right, out of the way of both navigations. It used to sit across
+       the top, where on a phone it covered the back button completely. The hub
+       keeps a band along its lower edge clear for it. */
     <div
-      className="pointer-events-auto fixed left-1/2 top-4 z-50 w-[340px] -translate-x-1/2 overflow-hidden rounded-2xl border border-rule bg-surface/85 shadow-[0_1px_2px_rgb(87_75_59_/_0.05),0_16px_40px_-20px_rgb(87_75_59_/_0.35)] backdrop-blur-md"
+      className="pointer-events-auto fixed bottom-3 right-3 z-50 overflow-hidden rounded-xl border border-rule bg-surface shadow-[0_14px_34px_-20px_rgb(87_75_59_/_0.5)] sm:bottom-5 sm:right-5 sm:w-[318px]"
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
-      style={{ transition: "box-shadow 400ms var(--ease-out-expo)" }}
+      onFocus={() => setExpanded(true)}
+      onBlur={() => setExpanded(false)}
     >
-      <div className="flex items-stretch gap-2.5 p-2">
+      <div className="flex items-center gap-2.5 p-1.5">
         {/* Kept visible and unobscured, as YouTube's terms require. */}
-        <div className="relative aspect-video w-[108px] shrink-0 overflow-hidden rounded-lg bg-paper">
+        <div className="relative aspect-video w-[88px] shrink-0 overflow-hidden rounded-lg bg-paper sm:w-[104px]">
           <div ref={host} className="absolute inset-0 h-full w-full [&>iframe]:h-full [&>iframe]:w-full" />
-          {!ready && (
-            <div className="absolute inset-0 grid place-items-center">
-              <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-faint">···</span>
-            </div>
-          )}
         </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-center pr-1">
-        <div className="flex items-center gap-2">
-          <span className="flex h-3 items-end gap-[2px]" aria-hidden>
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className="block w-[2px] rounded-full bg-moss"
-                style={{
-                  height: playing && !muted ? 12 : 3,
-                  animation:
-                    playing && !muted ? `equaliser 900ms ease-in-out ${i * 140}ms infinite` : undefined,
-                  transition: "height 300ms var(--ease-out-expo)",
+        <div className="hidden min-w-0 flex-1 sm:block">
+          <p className="flex items-center gap-2 text-[13px] leading-tight text-ink">
+            <span className="truncate">{music.title}</span>
+          </p>
+          {/* Volume takes the artist's line while the pointer is here, so the
+              card never changes size. */}
+          <div className="relative mt-1 h-5">
+            <p
+              className="absolute inset-0 flex items-center gap-2 text-[12px] text-muted transition-opacity duration-300"
+              style={{ opacity: expanded ? 0 : 1 }}
+            >
+              <span className="flex h-3 items-end gap-[2px]" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className="block h-3 w-[2px] origin-bottom rounded-full bg-moss"
+                    style={{
+                      transform: "scaleY(0.25)",
+                      animation: audible ? `equaliser 900ms ease-in-out ${i * 140}ms infinite` : undefined,
+                    }}
+                  />
+                ))}
+              </span>
+              <span className="truncate">{music.artist}</span>
+            </p>
+            <div
+              className="absolute inset-0 flex items-center gap-2 transition-opacity duration-300"
+              style={{ opacity: expanded ? 1 : 0 }}
+            >
+              <button
+                onClick={() => setMuted((m) => !m)}
+                className="shrink-0 text-muted transition-colors hover:text-ink"
+                aria-label={muted ? "Unmute" : "Mute"}
+              >
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M2.5 6v4h2.6L8.5 13V3L5.1 6z" fill="currentColor" />
+                  {muted || volume === 0 ? <path d="m11 6 3.5 4m0-4L11 10" /> : <path d="M11 5.8a3 3 0 0 1 0 4.4M12.8 4a5.6 5.6 0 0 1 0 8" />}
+                </svg>
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={muted ? 0 : volume}
+                onChange={(e) => {
+                  setMuted(false);
+                  setVolume(Number(e.target.value));
                 }}
+                className="h-[3px] w-full cursor-pointer accent-moss"
+                aria-label="Volume"
               />
-            ))}
-          </span>
-          <span className="min-w-0 flex-1">
-            {/* One line. The card is wide enough now that the title fits, and
-                wrapping it across three lines read as a stack of fragments
-                rather than a song. */}
-            <span className="block truncate text-[11.5px] leading-tight text-ink">{music.title}</span>
-            <span className="block truncate text-[10px] leading-tight text-muted">{music.artist}</span>
-          </span>
-          <button
-            onClick={toggle}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-rule text-[10px] text-ink transition-colors duration-300 hover:border-moss hover:text-moss"
-            aria-label={playing ? "Pause music" : "Play music"}
-          >
-            {playing ? "❚❚" : "▶"}
-          </button>
+              <a
+                href={music.watchUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="shrink-0 text-[12px] text-muted transition-colors hover:text-ink"
+                aria-label="Open on YouTube"
+              >
+                ↗
+              </a>
+            </div>
+          </div>
         </div>
 
-        {/* Volume unrolls on hover: a slider parked permanently in the corner of
-            every page is clutter for a control most people touch once. */}
-        <div
-          className="flex items-center overflow-hidden"
-          style={{
-            height: expanded ? 22 : 0,
-            opacity: expanded ? 1 : 0,
-            transition: "height 380ms var(--ease-out-expo), opacity 300ms var(--ease-out-expo)",
-          }}
+        <button
+          onClick={toggle}
+          disabled={!ready}
+          className="mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink transition-colors duration-300 hover:bg-paper disabled:text-edge"
+          aria-label={playing ? "Pause music" : `Play ${music.title} by ${music.artist}`}
         >
-          <button
-            onClick={() => setMuted((m) => !m)}
-            className="mr-1.5 shrink-0 text-[11px] text-muted transition-colors hover:text-ink"
-            aria-label={muted ? "Unmute" : "Mute"}
-          >
-            {muted || volume === 0 ? "🔇" : "🔊"}
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={muted ? 0 : volume}
-            onChange={(e) => setVolume(Number(e.target.value))}
-            className="h-[3px] w-full cursor-pointer accent-[#50501d]"
-            aria-label="Volume"
-          />
-          <a
-            href={music.watchUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="ml-2 shrink-0 text-[10px] text-faint transition-colors hover:text-moss"
-            title="Open on YouTube"
-          >
-            ↗
-          </a>
-        </div>
-      </div>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden>
+            {playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="M5 2.8v10.4L13 8z" />}
+          </svg>
+        </button>
       </div>
     </div>
   );

@@ -1,108 +1,115 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { sectionAfter } from "@/data/hub";
 import { profile } from "@/data/profile";
 import { useReducedMotion } from "@/lib/env";
+import { useScene } from "@/lib/scene-state";
 import { useLenis } from "@/lib/scroll";
+import { SceneLink } from "./ui/SceneLink";
+import { SplitText } from "./ui/SplitText";
+import { HeroStage, ObjectStage } from "./ui/Stage";
 
 interface PageShellProps {
-  /** Section name shown above the title. */
-  eyebrow: string;
+  /** Which of the four objects this page belongs to. */
+  object: string;
+  /** Small line over the title. Left out where the title already says it. */
+  eyebrow?: ReactNode;
   title: string;
   lede?: string;
   children: ReactNode;
-  /** Where the back control goes; defaults to the hub. */
-  backHref?: string;
-  backLabel?: string;
+  /** Shorter opening, for pages whose content is the point rather than the title. */
+  compact?: boolean;
+  /** Replaces the hand-over to the next section. */
+  end?: ReactNode;
 }
 
 /**
  * Frame for every destination page.
  *
- * The background is deliberately transparent: the object you picked up is
- * still there, parked behind this text, and painting over it would break the
- * one idea the whole design rests on. A soft column scrim keeps the type
- * readable without hiding it.
+ * The background is transparent and the object is not behind the words any
+ * more: it stands in the opening, at full strength, beside the title, and
+ * scrolls away with it. At the far end the next section's object is already
+ * waiting, so leaving a page means picking something up again.
  */
-export function PageShell({
-  eyebrow,
-  title,
-  lede,
-  children,
-  backHref = "/",
-  backLabel = "Back to the workshop",
-}: PageShellProps) {
+export function PageShell({ object, eyebrow, title, lede, children, compact = false, end }: PageShellProps) {
   const reduced = useReducedMotion();
-  const router = useRouter();
+  const { exiting } = useScene();
   useLenis(!reduced);
 
   return (
-    <div className="pointer-events-auto relative min-h-screen">
-      {/* Readability scrim, weighted to the left where the column sits, so the
-          object on the right stays visible instead of the page being flooded. */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 -z-[1]"
-        style={{
-          background:
-            "linear-gradient(100deg, var(--color-surface) 0%, var(--color-surface) 40%, color-mix(in oklab, var(--color-surface) 82%, transparent) 62%, color-mix(in oklab, var(--color-surface) 34%, transparent) 100%)",
-        }}
-      />
-
-      {/* Back control. Fixed, round, and large enough to be an obvious way out —
-          a text link in the corner was too easy to miss. Returning to the hub
-          sends the objects spinning back to their places. */}
-      <div className="fixed left-[var(--shell-pad)] top-7 z-40">
-        <button
-          onClick={() => router.push(backHref)}
-          className="group flex items-center gap-3"
-          aria-label={backLabel}
-        >
-          <span
-            className="grid h-11 w-11 place-items-center rounded-full border border-rule bg-surface text-[15px] text-ink shadow-[0_1px_2px_rgb(87_75_59_/_0.05),0_10px_26px_-14px_rgb(87_75_59_/_0.3)] transition-all duration-500 [transition-timing-function:var(--ease-out-expo)] group-hover:-translate-x-1 group-hover:border-moss group-hover:text-moss"
+    <div
+      className="pointer-events-auto relative min-h-screen transition-opacity duration-300"
+      style={{ opacity: exiting ? 0 : 1 }}
+    >
+      <main className="px-[var(--shell-pad)]">
+        <div className="mx-auto max-w-[1240px]">
+          <header
+            className={`grid items-end gap-x-10 pt-24 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] ${
+              compact ? "lg:min-h-[62svh] lg:pt-28" : "lg:min-h-[88svh] lg:pt-32"
+            }`}
           >
-            ←
-          </span>
-          {/* Hidden until lg, not sm. The player sits centred along this same
-              band and its left edge only clears this label above about 910px;
-              below that the arrow alone carries the meaning. */}
-          <span className="hidden font-mono text-[11px] uppercase tracking-[0.22em] text-muted transition-colors duration-300 group-hover:text-ink lg:inline">
-            {backLabel}
-          </span>
-        </button>
-      </div>
+            <HeroStage
+              id={object}
+              className={`mx-auto w-full max-w-[26rem] lg:order-2 lg:mb-20 lg:max-w-none ${
+                compact ? "h-[24svh] lg:h-[38svh]" : "h-[34svh] lg:h-[60svh]"
+              }`}
+            />
+            <div className="mt-16 pb-4 lg:mt-0 lg:pb-14">
+              {eyebrow && <p className="label mb-4">{eyebrow}</p>}
+              <h1 className="text-balance font-display text-[clamp(3.1rem,8.2vw,7.4rem)] leading-[0.97] text-ink">
+                <SplitText text={title} delay={180} />
+              </h1>
+              {lede && (
+                <p className="rise mt-7 max-w-[52ch] text-pretty text-[clamp(1.05rem,1.45vw,1.22rem)] leading-[1.6] text-body">
+                  {lede}
+                </p>
+              )}
+            </div>
+          </header>
 
-      <div className="relative px-[var(--shell-pad)] pb-28 pt-[clamp(4.5rem,11vh,8rem)]">
-        <div className="mx-auto max-w-[1120px]">
-          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-moss">{eyebrow}</p>
-          <h1 className="mt-4 font-display text-[clamp(2.4rem,6.5vw,4.6rem)] leading-[0.98] text-ink">
-            {title}
-          </h1>
-          {lede && (
-            <p className="mt-6 max-w-[56ch] text-pretty text-[clamp(1rem,1.5vw,1.15rem)] leading-relaxed text-muted">
-              {lede}
-            </p>
-          )}
-
-          <div className="mt-[clamp(3rem,7vh,5.5rem)]">{children}</div>
+          <div className="mt-[clamp(3rem,9vh,6.5rem)]">{children}</div>
         </div>
-      </div>
+      </main>
 
-      <footer className="relative border-t border-rule bg-surface/70 px-[var(--shell-pad)] py-8 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4">
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-faint">
-            {profile.name} · {new Date().getFullYear()}
+      {end ?? <NextSection after={object} />}
+
+      <footer className="px-[var(--shell-pad)] pb-28 pt-8 sm:pb-8">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-baseline gap-x-8 gap-y-2 text-[14px] text-muted">
+          <p>
+            {profile.name}, {new Date().getFullYear()}
           </p>
-          <Link
-            href="/"
-            className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-ink"
-          >
-            Workshop
-          </Link>
+          <a href={`mailto:${profile.email}`} className="ink-link">
+            {profile.email}
+          </a>
         </div>
       </footer>
     </div>
+  );
+}
+
+function NextSection({ after }: { after: string }) {
+  const next = sectionAfter(after);
+  return (
+    <section aria-label="Next section" className="mt-[clamp(6rem,16vh,11rem)] border-t border-rule px-[var(--shell-pad)]">
+      <SceneLink
+        href={next.href}
+        className="group mx-auto grid max-w-[1240px] items-end gap-x-10 py-14 sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
+      >
+        <span className="order-2 mt-10 block sm:order-1 sm:mt-0 sm:pb-6">
+          <span className="label block">Next, {next.caption.charAt(0).toLowerCase() + next.caption.slice(1)}</span>
+          <span className="mt-2 flex items-baseline gap-5 font-display text-[clamp(3rem,8vw,7rem)] leading-none text-ink">
+            {next.label}
+            <span
+              aria-hidden
+              className="text-[0.55em] text-moss transition-transform duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:translate-x-3"
+            >
+              →
+            </span>
+          </span>
+        </span>
+        <ObjectStage slot="next" id={next.id} className="order-1 h-[30svh] sm:order-2 sm:h-[44svh]" />
+      </SceneLink>
+    </section>
   );
 }

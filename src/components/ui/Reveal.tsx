@@ -70,7 +70,7 @@ export function Reveal({
       },
       // Trigger a little before the element is fully on screen, so content is
       // already settled by the time the reader's eye arrives.
-      { rootMargin: "0px 0px -12% 0px", threshold: 0.12 },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0 },
     );
 
     io.observe(el);
@@ -82,7 +82,7 @@ export function Reveal({
   return (
     <Component
       ref={ref}
-      className={className}
+      className={`reveal ${className}`}
       style={{
         opacity: shown ? 1 : 0,
         transform: shown ? "none" : `translate3d(${x}px, ${y}px, 0)`,

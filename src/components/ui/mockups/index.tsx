@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { EDisiplinMockup } from "./EDisiplin";
 import { FloorSocketMockup } from "./FloorSocket";
+import { HeroMockup } from "./Hero";
 import { KpiMockup } from "./Kpi";
 import { MoMentMockup } from "./MoMent";
 import { ModitiumMockup } from "./Moditium";
@@ -12,6 +13,7 @@ import { NewsPortalMockup } from "./NewsPortal";
  * production data. All figures, names and records shown are invented.
  */
 export const MOCKUPS: Record<string, ComponentType> = {
+  hero: HeroMockup,
   moment: MoMentMockup,
   edisiplin: EDisiplinMockup,
   moditium: ModitiumMockup,
@@ -21,6 +23,7 @@ export const MOCKUPS: Record<string, ComponentType> = {
 };
 
 export const MOCKUP_URLS: Record<string, string> = {
+  hero: "hero-ojk.vercel.app/#/analisa",
   moment: "moment.app/dashboard",
   edisiplin: "e-disiplin.internal/dashboard",
   moditium: "moditium.app/discover",

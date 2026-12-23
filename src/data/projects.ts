@@ -1,5 +1,21 @@
 export type Frame = "phone" | "browser";
 
+/** The longer account, for work where the interface is not the whole story. */
+export interface CaseStudy {
+  headings: { problem: string; work: string; phases: string; rules: string };
+  /** One paragraph on the situation before the project. */
+  problem: string;
+  /** Measured or planned numbers. `note` says which, and where it comes from. */
+  figures: { value: string; label: string; note: string }[];
+  /** What I was responsible for, in the order it happened. */
+  work: { title: string; detail: string }[];
+  phases: { title: string; span: string; detail: string }[];
+  /** Constraints written into the requirements that shaped everything after. */
+  rules: { title: string; detail: string }[];
+  /** Who built what. */
+  credit: string;
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -17,6 +33,11 @@ export interface Project {
   award?: string;
   repo?: string;
   live?: string;
+  /** Replaces the default wording on the `live` link. */
+  liveLabel?: string;
+  /** Where the project stands, when it is not simply finished. */
+  status?: string;
+  caseStudy?: CaseStudy;
   /**
    * Send people straight to the running application instead of a local
    * write-up. Set this and the card links out; there is no detail page.
@@ -29,6 +50,95 @@ export interface Project {
  * fabricated sample data — no production records, names, or figures.
  */
 export const projects: Project[] = [
+  {
+    id: "hero",
+    title: "HERO",
+    kicker: "Days of reading regulations, brought down toward hours",
+    year: "2026",
+    role: "Project Manager & Business Analyst",
+    frame: "browser",
+    accent: "#A62B25",
+    status: "Capstone, in acceptance testing with OJK",
+    summary:
+      "A regulatory-analysis assistant for the application development department at OJK, Indonesia's Financial Services Authority. It collects existing regulations, summarises an incoming draft, compares the two article by article, and prepares a draft response for a person to decide on. The name stands for Harmonisasi & Analisa Regulasi Otomatis.",
+    highlights: [
+      "Turned the partner's problem into a charter, business requirements, a functional spec, use cases, data-flow diagrams and a traceability matrix",
+      "Planned eight sprints across five phases, and kept the backlog, risk register and milestones in step with what the partner said each week",
+      "Ran the weekly partner meeting and wrote it up: decisions, open questions, and who owed what by when",
+      "Set up acceptance testing by phase with QA, so the partner tests against scenarios and every finding lands back on the board",
+    ],
+    stack: [
+      { name: "React + Vite", role: "Frontend" },
+      { name: "TypeScript", role: "Language" },
+      { name: "FastAPI", role: "Backend API" },
+      { name: "PostgreSQL + pgvector", role: "Knowledge base · search" },
+      { name: "Python", role: "Scraping · parsing · matching" },
+      { name: "Tesseract", role: "OCR for scanned PDFs" },
+      { name: "Docker", role: "Deployment" },
+    ],
+    repo: "https://github.com/hero-ojk-its/hero",
+    live: "https://hero-ojk.vercel.app",
+    liveLabel: "Open the app (needs an account)",
+    caseStudy: {
+      headings: {
+        problem: "The reading was only half of it",
+        work: "How I ran it",
+        phases: "Seventeen weeks, five phases",
+        rules: "Two rules nobody was allowed to break",
+      },
+      problem:
+        "Every draft regulation that reaches the department needs a written response from an IT point of view. Each one took two to three working days by hand. The reading was only part of it: people were pulled into meetings halfway through, lost their place, and had to find their documents again.",
+      figures: [
+        { value: "54", label: "responses written in 2025", note: "Reported by the partner" },
+        { value: "2–3 days", label: "for each one, by hand", note: "Reported by the partner" },
+        { value: "2–3 hours", label: "per response is the target", note: "Agreed goal, still to be measured" },
+        { value: "1,577", label: "OJK regulations indexed in one full scan", note: "Team benchmark, 3 October 2026" },
+      ],
+      work: [
+        {
+          title: "Find out what was actually slow",
+          detail:
+            "The first partner meetings replaced a guess with a baseline: how many responses, how long each, and why. Losing your place mattered as much as reading speed, so saved progress and run history became requirements and not extras.",
+        },
+        {
+          title: "Write it down so five people build one thing",
+          detail:
+            "Charter, BRD, SRS, use cases, data model, data-flow diagrams, architecture notes. The traceability matrix ties each business need to a requirement, a user story and a test.",
+        },
+        {
+          title: "Plan it, then keep replanning",
+          detail:
+            "Sixty-odd user stories over eight two-week sprints, tracked on one board. When the opening phase asked for more than the team had, the cut went to the product owner as a proposal, with the numbers.",
+        },
+        {
+          title: "Sit between the partner and the team",
+          detail:
+            "The department explained needs in its own language and the team built from specs. I carried one to the other every week, and brought back what was late, why, and when it would land.",
+        },
+      ],
+      phases: [
+        { title: "Collect", span: "14 Sep – 11 Oct", detail: "Scraping, ingest and the knowledge base" },
+        { title: "Understand", span: "12 Oct – 8 Nov", detail: "Summary and key takeaways" },
+        { title: "Compare", span: "9 – 29 Nov", detail: "Draft against existing rules, by article" },
+        { title: "Respond", span: "30 Nov – 13 Dec", detail: "Draft response from the unit's point of view" },
+        { title: "Hand over", span: "14 – 24 Dec", detail: "Stabilisation, acceptance testing, documents" },
+      ],
+      rules: [
+        {
+          title: "It has to work with the AI switched off",
+          detail:
+            "The rule-based engine is the default and runs with no model and no internet. AI may smooth the wording of a result. It never replaces one.",
+        },
+        {
+          title: "It never decides",
+          detail:
+            "Everything the system produces is labelled a draft or a recommendation. The final call stays with the people whose job it is.",
+        },
+      ],
+      credit:
+        "A team of five from Informatics at ITS. I managed the project and did the business analysis; my teammates built the backend, the frontend, the data and ML pipeline, and the infrastructure and QA.",
+    },
+  },
   {
     id: "moment",
     title: "MoMent",

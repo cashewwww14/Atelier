@@ -1,78 +1,57 @@
 "use client";
 
 import { useMemo } from "react";
-import { Box3, Mesh, MeshStandardMaterial, Object3D, Vector3 } from "three";
-
-interface FitOptions {
-  /** Target size in world units along whichever axis `fit` selects. */
-  size: number;
-  /**
-   * `height` scales by the Y extent; `max` scales by the largest extent.
-   *
-   * `max` is what a poster layout wants: the workbench is twice as wide as it
-   * is tall, so normalising it by height alone makes it dwarf everything
-   * beside it while measuring as the same "size".
-   */
-  fit?: "height" | "max";
-  /** `base` sits it on y = 0; `center` centres it on the origin. */
-  anchor?: "base" | "center";
-  envMapIntensity?: number;
-  shadows?: boolean;
-}
+import {
+  Box3,
+  FrontSide,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  Vector3,
+  type Side,
+} from "three";
 
 export interface Fitted {
   object: Object3D;
-  /** Post-scale extents, so callers can place labels off the real silhouette. */
+  /** Extents after scaling, so a stage can be filled without overflowing it. */
   extent: Vector3;
+  /** This copy's own materials, free to be faded without touching any other. */
+  materials: MeshStandardMaterial[];
 }
 
 /**
- * The source models come out of an AI generator at arbitrary scale — anywhere
- * from 0.5 to 1.1 units for objects metres apart in reality. This normalises
- * one, centres it on its own footprint so placement coordinates mean what they
- * say, and reports what it ended up measuring.
+ * The source models come out of a generator at arbitrary scale — anywhere from
+ * 0.5 to 1.1 units for objects metres apart in reality. This normalises one to
+ * a longest axis of 1, stands it on y = 0 over its own footprint, and reports
+ * what it ended up measuring.
  */
-export function useFitted(source: Object3D, opts: FitOptions): Fitted {
-  const { size, fit = "height", anchor = "base", envMapIntensity = 1, shadows = true } = opts;
-
+export function useFitted(source: Object3D, side?: Side): Fitted {
   return useMemo(() => {
     const object = source.clone(true);
 
     const box = new Box3().setFromObject(object);
     const extent = box.getSize(new Vector3());
     const center = box.getCenter(new Vector3());
+    const longest = Math.max(extent.x, extent.y, extent.z);
+    const scale = longest > 0 ? 1 / longest : 1;
 
-    const basis = fit === "max" ? Math.max(extent.x, extent.y, extent.z) : extent.y;
-    const scale = basis > 0 ? size / basis : 1;
+    object.scale.multiplyScalar(scale);
+    object.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
 
-    object.scale.setScalar(scale);
-    object.position.set(
-      -center.x * scale,
-      anchor === "base" ? -box.min.y * scale : -center.y * scale,
-      -center.z * scale,
-    );
-
+    const materials: MeshStandardMaterial[] = [];
     object.traverse((child) => {
       const mesh = child as Mesh;
       if (!mesh.isMesh) return;
-
-      mesh.castShadow = shadows;
-      mesh.receiveShadow = shadows;
-      // Photogrammetry-style scans arrive double-sided, which doubles shadow
-      // cost and produces acne on thin geometry. Single-sided is correct here.
-      const material = mesh.material as MeshStandardMaterial;
-      if (material) {
-        material.side = 0; // FrontSide
-        material.envMapIntensity = envMapIntensity;
-        material.dithering = true;
-      }
+      const material = (mesh.material as MeshStandardMaterial).clone();
+      // Scans arrive double-sided, which draws the inside of every solid
+      // through its own surface as soon as it fades.
+      material.side = side ?? FrontSide;
+      material.envMapIntensity = 1.15;
+      material.dithering = true;
+      mesh.material = material;
+      materials.push(material);
     });
 
-    return { object, extent: extent.multiplyScalar(scale) };
-  }, [source, size, fit, anchor, envMapIntensity, shadows]);
-}
-
-export function FittedModel({ source, ...opts }: FitOptions & { source: Object3D }) {
-  const { object } = useFitted(source, opts);
-  return <primitive object={object} />;
+    return { object, extent: extent.multiplyScalar(scale), materials };
+  }, [source, side]);
 }

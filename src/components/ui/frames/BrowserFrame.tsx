@@ -4,7 +4,6 @@ interface BrowserFrameProps {
   url: string;
   accent: string;
   children: ReactNode;
-  ratio?: string;
 }
 
 /**
@@ -14,7 +13,7 @@ interface BrowserFrameProps {
  * particular one, so the eye reads "this is a web app" and moves straight to
  * the interface inside.
  */
-export function BrowserFrame({ url, accent, children, ratio = "16 / 10" }: BrowserFrameProps) {
+export function BrowserFrame({ url, accent, children }: BrowserFrameProps) {
   return (
     <div
       className="overflow-hidden rounded-[14px]"
@@ -45,9 +44,7 @@ export function BrowserFrame({ url, accent, children, ratio = "16 / 10" }: Brows
         </div>
       </div>
 
-      <div style={{ aspectRatio: ratio }} className="relative overflow-hidden">
-        {children}
-      </div>
+      {children}
     </div>
   );
 }

@@ -8,6 +8,9 @@ import { MOCKUPS, MOCKUP_URLS } from "./mockups";
 
 const DESIGN = { w: 1280, h: 800 };
 
+/** Below this the type inside a desktop interface stops being readable. */
+const MIN_SCALE = 0.56;
+
 /**
  * Scales the desktop mockups to fit while keeping them usable.
  *
@@ -15,6 +18,10 @@ const DESIGN = { w: 1280, h: 800 };
  * its own composited layer and leaves hit-testing to fight the matrix, while
  * zoom scales during layout, so text is laid out at its final size and every
  * button still sits exactly where it is drawn.
+ *
+ * On a phone, fitting 1280px across would shrink the type to four pixels, so
+ * it stops shrinking and scrolls sideways instead. The height is in container
+ * units: right before anything is measured, so the page never jumps.
  */
 function Scaled({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -23,25 +30,30 @@ function Scaled({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // Measure before paint; waiting for the observer's first callback leaves
-    // the panel invisible for a frame.
-    setScale(el.clientWidth / DESIGN.w);
-    const ro = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / DESIGN.w));
+    const fit = (width: number) => setScale(Math.max(MIN_SCALE, width / DESIGN.w));
+    fit(el.clientWidth);
+    const ro = new ResizeObserver(([entry]) => fit(entry.contentRect.width));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
   return (
-    <div ref={ref} className="absolute inset-0 overflow-hidden">
+    <div style={{ containerType: "inline-size" }}>
       <div
-        style={{
-          width: DESIGN.w,
-          height: DESIGN.h,
-          zoom: scale || undefined,
-          visibility: scale ? "visible" : "hidden",
-        }}
+        ref={ref}
+        className="overflow-x-auto overflow-y-hidden overscroll-x-contain"
+        style={{ height: `max(${(DESIGN.h / DESIGN.w) * 100}cqw, ${DESIGN.h * MIN_SCALE}px)` }}
       >
-        {children}
+        <div
+          style={{
+            width: DESIGN.w,
+            height: DESIGN.h,
+            zoom: scale || undefined,
+            visibility: scale ? "visible" : "hidden",
+          }}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -77,9 +89,9 @@ export function LiveMockup({ id, accent, frame }: LiveMockupProps) {
         </BrowserFrame>
       )}
 
-      <figcaption className="mt-4 flex items-center justify-center gap-2 text-center font-mono text-[10.5px] uppercase tracking-[0.18em] text-faint">
-        <span className="inline-block h-[5px] w-[5px] rounded-full" style={{ background: accent }} />
-        Live and usable · sample data throughout
+      <figcaption className="label mt-4 text-center">
+        This runs. Click around; all the data in it is made up.
+        {frame === "browser" && <span className="md:hidden"> Swipe sideways to see the rest.</span>}
       </figcaption>
     </figure>
   );
