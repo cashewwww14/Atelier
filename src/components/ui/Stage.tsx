@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useScene } from "@/lib/scene-state";
-import { askFor, input, useStage } from "@/lib/stage";
-import type { ModelKey } from "@/world/layout";
+import { input, useStage } from "@/lib/stage";
 
 /** Stand-in for browsers without WebGL. Purely a picture; the page carries the words. */
 function Picture({ of }: { of: string }) {
@@ -101,13 +100,11 @@ export function StageGhost() {
 interface PropStageProps {
   /** A detail of the world; see `PROPS` in `canvas/sights.ts`. */
   name: string;
-  /** A model it needs that the hub does not. */
-  model?: ModelKey;
   className?: string;
 }
 
 /** A corner of the world shown on its own, further down a page. */
-export function PropStage({ name, model, className = "" }: PropStageProps) {
+export function PropStage({ name, className = "" }: PropStageProps) {
   const register = useStage(`prop:${name}`);
   const el = useRef<HTMLDivElement>(null);
   const { webgl } = useScene();
@@ -120,7 +117,6 @@ export function PropStage({ name, model, className = "" }: PropStageProps) {
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
-        if (model) askFor(model);
         release = register(node) ?? undefined;
         io.disconnect();
       },
@@ -131,7 +127,7 @@ export function PropStage({ name, model, className = "" }: PropStageProps) {
       io.disconnect();
       release?.();
     };
-  }, [register, model]);
+  }, [register]);
 
   return (
     <div ref={el} aria-hidden className={`relative ${className}`}>

@@ -1,5 +1,6 @@
-import { Color, DoubleSide, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, type Texture, type WebGLRenderer, type WebGLRenderTarget } from "three";
+import { Color, DoubleSide, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, Vector4, type Object3D, type Texture, type WebGLRenderer, type WebGLRenderTarget } from "three";
 import type { World } from "./build";
+import { compiled } from "./shade";
 import { distanceOf, FOV, type View, type Window } from "./view";
 
 /**
@@ -168,6 +169,11 @@ class Camera {
 /** Where the light comes from, as an offset from whatever it falls on. */
 const SUN = { x: -7, y: 8.4, z: 4.4 } as const;
 
+/** New things drawn out of sight in one frame. */
+const FEW = 2;
+/** Frames to wait for a shader. After that it is asked for, whatever that takes. */
+const LONG = 500;
+
 export class Director {
   readonly camera = new PerspectiveCamera(FOV, 1, 0.3, 60);
   /** What brass and marble reflect. */
@@ -179,6 +185,11 @@ export class Director {
   private shadowAge = 0;
   private shadowRevision = -1;
   private blank = false;
+  /** What the card has been told is coming, and the shapes and materials it has drawn. */
+  private readonly announced = new WeakSet<Object3D>();
+  private readonly drawn = new WeakSet<object>();
+  /** Frames in a row in which there was nothing to do but wait for shaders. */
+  private waited = 0;
 
   constructor(
     private readonly world: World,
@@ -232,6 +243,58 @@ export class Director {
       if (sight) camera.step(sight, dt, calm);
       else if (camera.fold(dt, calm)) this.cameras.delete(key);
     }
+  }
+
+  /**
+   * Draws a little of what is new to the graphics card, where nobody sees it:
+   * under the frame that is about to be drawn. Returns whether there is more.
+   *
+   * A card leaves most of the work a thing gives it until the first time it has
+   * to draw it, and the page stands still while it catches up. All of it used to
+   * be drawn for the first time in the second after the door was opened.
+   */
+  rehearse() {
+    const { gl, world, announced, drawn } = this;
+    if (!world.unseen.size) return false;
+    const few: Object3D[] = [];
+    const known: Object3D[] = [];
+    for (const node of world.unseen) {
+      if (!announced.has(node)) {
+        announced.add(node);
+        gl.compile(node, this.camera, world.scene);
+      }
+      // Shaders are made on the side. Drawing with one before it is done stops everything until it is.
+      if (few.length === FEW || (this.waited < LONG && !compiled(gl, node))) continue;
+      const parts: object[] = [];
+      node.traverse((part) => {
+        const { geometry, material } = part as Mesh;
+        if (geometry) parts.push(geometry, material);
+      });
+      if (parts.every((part) => drawn.has(part))) known.push(node);
+      else {
+        few.push(node);
+        for (const part of parts) drawn.add(part);
+      }
+    }
+    if (!few.length && !known.length) {
+      this.waited++;
+      return true;
+    }
+    this.waited = 0;
+    if (few.length) {
+      const putBack = world.single(few);
+      const whole = gl.getViewport(new Vector4());
+      gl.setViewport(0, 0, 1, 1);
+      world.light.shadow.needsUpdate = true;
+      gl.render(world.scene, this.camera);
+      gl.setViewport(whole);
+      gl.clear();
+      putBack();
+      // The shadows are of these few now, and have to be thrown again.
+      this.shadowFor = "";
+    }
+    world.admit([...known, ...few]);
+    return world.unseen.size > 0;
   }
 
   /** Draws what each camera sees, over one another, on the one canvas. */

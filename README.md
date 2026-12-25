@@ -56,6 +56,10 @@ The door opens **once per visit**, not once per mount: whether it has been opene
 is kept above the pages, in `scene-state.tsx`, and landing straight on a section
 counts as having come in.
 
+It stays shut until the whole world is ready: every file fetched, and everything
+drawn once, out of sight (`Director.rehearse`). After twelve seconds it opens
+regardless, and what is still on its way comes up where it belongs.
+
 ## The world
 
 `src/world` is plain Three.js and knows nothing about React.
@@ -67,9 +71,10 @@ counts as having come in.
 | `paper.ts` | The one material: grain, cut edges, shade under each sheet, distance |
 | `makers.ts` | What is made rather than loaded: trees, grass, books, the telescope |
 | `build.ts` | Puts it together, and what moves in it |
-| `director.ts` | One camera per stage on screen, and the walk between them |
+| `files.ts` | Fetches the models, in the order they are wanted |
+| `director.ts` | One camera per stage on screen, the walk between them, and the rehearsal behind the door |
 | `signs.ts` | Where the four names go on the map, clear of everything else |
-| `shade.ts` | Asks the graphics chip, once, whether it can do soft shadows |
+| `shade.ts` | Asks the graphics chip whether it can do soft shadows, and whether its shaders are done |
 
 Its pictures are taken by the same code, in a headless Chrome:
 
@@ -203,6 +208,12 @@ Pass names to redo only some: `./scripts/optimize-assets.sh tiang-totem`.
   mount gets a dead context and the canvas stays blank.
 - The two maps are two worlds. Turning a phone builds the other one, so whatever
   is made in `build.ts` has to be let go of in its `dispose()`.
+- Downloaded is not ready. A graphics card makes a shader, takes in a texture and
+  settles how to draw a thing only when it first has to, and the page stands
+  still meanwhile: over a second of it, right after the door. So `World` hides
+  whatever is new (`unseen`) until `Director.rehearse` has drawn it, two things a
+  frame, into a single pixel. A material that switches `transparent` on or off
+  halfway needs another shader, and brings the wait back.
 - One long frame is not a slow machine: coming back to the tab is one as well.
   `pace.ts` goes by what most frames took. An iPhone in Low Power Mode is given
   thirty a second whatever is drawn, so pixels given up for nothing come back.

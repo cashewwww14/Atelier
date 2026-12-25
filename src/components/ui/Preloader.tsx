@@ -8,7 +8,8 @@ import { EXPECTED } from "@/world/models";
 import { Magnetic } from "./Magnetic";
 
 /** After this long the door opens whether or not everything has arrived. */
-const PATIENCE_MS = 9000;
+const PATIENCE_MS = 12000;
+const TICK_MS = 500;
 
 /**
  * The opening screen — a door, not a timer.
@@ -21,8 +22,10 @@ const PATIENCE_MS = 9000;
  * with the map of the place lying behind it. Clicking does not fade it away, it
  * walks you through it, and the map stands up.
  *
- * It must always open. A model that never loads, or a browser with no WebGL at
- * all, used to leave this at zero per cent with no way past.
+ * All of the world is made ready behind it, down to having been drawn once, so
+ * that nothing is left to do on the way in. But it must always open. A model
+ * that never loads, or a browser with no WebGL at all, used to leave this at
+ * zero per cent with no way past.
  */
 export function Preloader() {
   const { entered, enterSite, webgl } = useScene();
@@ -34,9 +37,14 @@ export function Preloader() {
   const ready = !webgl || impatient || count >= EXPECTED;
   const share = ready ? 1 : count / EXPECTED;
 
+  // Only time somebody is looking counts: in a tab behind another nothing is drawn.
   useEffect(() => {
-    const t = setTimeout(() => setImpatient(true), PATIENCE_MS);
-    return () => clearTimeout(t);
+    let waited = 0;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") waited += TICK_MS;
+      if (waited >= PATIENCE_MS) setImpatient(true);
+    }, TICK_MS);
+    return () => clearInterval(t);
   }, []);
 
   useEffect(() => {

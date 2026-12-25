@@ -45,7 +45,7 @@ ASSETS=(
   "Cornflower|cornflower|0.14|384"
   "Buttercup|buttercup|0.14|384"
   "Forget-me-not|forget-me-not|0.14|384"
-  # Loaded only by the page that shows it.
+  # Off the map: only the Craft page shows it.
   "Dinding perkakas|dinding-perkakas|0|1024"
 )
 

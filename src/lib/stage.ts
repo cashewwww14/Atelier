@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import type { ModelKey } from "@/world/layout";
 
 /**
  * Stages: ordinary page elements the world shows through.
@@ -36,29 +35,6 @@ export function useStage(key: string) {
     },
     [key],
   );
-}
-
-/* ------------------------------------------------------------------ */
-/* Models only one page needs                                          */
-/* ------------------------------------------------------------------ */
-
-const asked = new Set<ModelKey>();
-const askListeners = new Set<(key: ModelKey) => void>();
-
-/** Fetches a model that is not part of the hub, once its page comes near it. */
-export function askFor(key: ModelKey) {
-  if (asked.has(key)) return;
-  asked.add(key);
-  askListeners.forEach((fn) => fn(key));
-}
-
-/** Told about everything asked for, including before anyone was listening. */
-export function onAsked(fn: (key: ModelKey) => void) {
-  askListeners.add(fn);
-  asked.forEach(fn);
-  return () => {
-    askListeners.delete(fn);
-  };
 }
 
 /* ------------------------------------------------------------------ */

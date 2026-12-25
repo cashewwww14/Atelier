@@ -61,6 +61,7 @@ async function build(layout: WorldLayout, width: number, height: number, models:
   const director = new Director(world, gl, { shadow: 4096 });
   for (const key of models) world.addModel(key, await model(key));
   if (figure) world.addFigure(await new TextureLoader().loadAsync(FIGURE_FILE));
+  while (director.rehearse()) await new Promise(requestAnimationFrame);
   const win = { width, height };
   const shoot = (sight: Sight) => {
     director.direct([sight], win, 0, true);

@@ -67,6 +67,8 @@ interface Thing {
   ground: number;
   lift: number;
   scale: number;
+  /** 0 to 1, from when it is first allowed to be seen: what arrives late comes up, and is not suddenly there. */
+  grown: number;
   /** Whose it is. Put away when the view is of somewhere else. */
   owner?: PlaceId;
   /** Close to the glass: there only while the glass is the whole window, and tall enough to have a corner to spare. */
@@ -103,6 +105,8 @@ export class World {
   readonly light = new DirectionalLight("#fff0d8", 2.7);
   /** Goes up whenever something new could cast a shadow. */
   revision = 0;
+  /** What the graphics card has never drawn, in the order it is wanted. It stays hidden until it has: see `Director.rehearse`. */
+  readonly unseen = new Set<Object3D>();
   /** Where the walk has got to, 0 to 1. */
   readonly walkAt;
 
@@ -114,6 +118,8 @@ export class World {
   private readonly height;
   private readonly ground;
   private readonly root = new Group();
+  /** The land, the page it lies on and what grows there: without these there is nothing to stand anything on. */
+  private readonly paper: Object3D[] = [];
   private readonly disposables: { dispose(): void }[] = [];
   /** 0..1 for each place: how much it is being pointed at. */
   private readonly attention = new Map<string, number>();
@@ -163,7 +169,7 @@ export class World {
     const map = new LineSegments(contours, paperMaterial("LINES", uniforms, { line: detail.line }));
     map.renderOrder = 1;
     map.frustumCulled = false;
-    this.root.add(map);
+    this.lay(map);
     this.disposables.push(contours, map.material as Material);
 
     /* ---- what grows on it ---- */
@@ -200,10 +206,21 @@ export class World {
   /* Putting things in it                                                */
   /* ------------------------------------------------------------------ */
 
+  private lay(sheet: Object3D) {
+    this.root.add(sheet);
+    this.paper.push(sheet);
+    this.unseen.add(sheet);
+  }
+
+  /** Whether the land can be shown yet. */
+  get laid() {
+    return !this.paper.some((sheet) => this.unseen.has(sheet));
+  }
+
   private keep<T extends Mesh>(mesh: T): T {
     // The shader moves these, so their bounding spheres say nothing useful.
     mesh.frustumCulled = false;
-    this.root.add(mesh);
+    this.lay(mesh);
     this.disposables.push(mesh.geometry, mesh.material as Material);
     if (mesh.customDepthMaterial) this.disposables.push(mesh.customDepthMaterial);
     return mesh;
@@ -227,14 +244,42 @@ export class World {
       ground: this.groundAt(x, z),
       lift: options.lift ?? 0,
       scale: options.scale ?? 1,
+      grown: 0,
       owner: options.owner,
       near: options.near,
       presence: options.presence,
     };
     this.things.push(thing);
     this.root.add(node);
-    this.revision++;
+    this.unseen.add(node);
     return thing;
+  }
+
+  /** These have been drawn once, so from now on they may be looked at. */
+  admit(few: readonly Object3D[]) {
+    for (const node of few) this.unseen.delete(node);
+    this.revision++;
+  }
+
+  /**
+   * Shows these and nothing else, down to the last part of each, wherever the
+   * camera happens to be looking. Returns how to put everything back.
+   */
+  single(few: readonly Object3D[]) {
+    const was: [node: Object3D, visible: boolean, culled: boolean][] = [];
+    const set = (node: Object3D, visible: boolean, culled: boolean) => {
+      was.push([node, node.visible, node.frustumCulled]);
+      node.visible = visible;
+      node.frustumCulled = culled;
+    };
+    for (const node of this.root.children) set(node, few.includes(node), node.frustumCulled);
+    for (const node of few) node.traverse((part) => set(part, true, false));
+    return () => {
+      for (const [node, visible, culled] of was.reverse()) {
+        node.visible = visible;
+        node.frustumCulled = culled;
+      }
+    };
   }
 
   /** Soft dark under everything that will stand here, painted before it arrives. */
@@ -563,6 +608,7 @@ export class World {
 
     const attention = (id: PlaceId) => this.attention.get(id) ?? 0;
     for (const move of this.moving) move(attention, calm ? 0 : dt, calm ? 0 : t);
+    for (const thing of this.things) if (!this.unseen.has(thing.node)) thing.grown = calm ? 1 : Math.min(1, thing.grown + dt / 0.7);
     if (calm) return;
 
     for (const s of this.swaying) {
@@ -608,7 +654,7 @@ export class World {
       else if (thing.owner !== home) here = thing.owner === before?.place ? Math.max(guests, before?.left ?? 0) : guests;
       if (thing.near && win.height <= LOW) here = 0;
       const { land, size } = shownAt(u, thing.x, thing.z);
-      const k = size * here * here * (3 - 2 * here);
+      const k = size * here * here * (3 - 2 * here) * (1 - (1 - thing.grown) ** 3);
       thing.node.visible = k > 0.06;
       if (!thing.node.visible) continue;
       // What stands on something else comes down with it.

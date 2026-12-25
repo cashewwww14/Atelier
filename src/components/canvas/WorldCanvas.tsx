@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { setConsoleFunction } from "three";
+import { sendFor } from "@/world/files";
 import { canCompareDepth } from "@/world/shade";
 import { WorldScene, type WorldSceneProps } from "./WorldScene";
 
@@ -12,12 +13,21 @@ setConsoleFunction((type: "log" | "warn" | "error", message: string, ...rest: un
   if (!message.startsWith("THREE.Clock:")) console[type](message, ...rest);
 });
 
+interface WorldCanvasProps extends Omit<WorldSceneProps, "onSharpness"> {
+  /** The place the current page belongs to. */
+  focused: string | null;
+}
+
 /** The canvas itself: transparent, as wide as the window, and never in the way. */
-export function WorldCanvas(props: Omit<WorldSceneProps, "onSharpness">) {
+export function WorldCanvas({ focused, ...props }: WorldCanvasProps) {
   // A little under a laptop's own density: nobody can tell on a moving
   // miniature, and it is a third fewer pixels to fill.
   const [sharpness, setSharpness] = useState<number | null>(null);
   const [shadows, setShadows] = useState<"percentage" | "basic">("percentage");
+
+  // Sent for before there is a world to put it in, which takes a while to cut.
+  const start = useRef({ focused, entered: props.entered });
+  useEffect(() => sendFor(start.current.focused, !start.current.entered), []);
 
   return (
     <Canvas

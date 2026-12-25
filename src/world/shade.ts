@@ -1,4 +1,19 @@
-import { Camera, DepthTexture, LessEqualCompare, LinearFilter, Mesh, PlaneGeometry, ShaderMaterial, WebGLRenderTarget, type WebGLRenderer } from "three";
+import { Camera, DepthTexture, LessEqualCompare, LinearFilter, Mesh, PlaneGeometry, ShaderMaterial, WebGLRenderTarget, type Material, type Object3D, type WebGLRenderer } from "three";
+
+/**
+ * Whether the shaders `gl.compile` asked for on behalf of this have been made.
+ * A browser makes them away from the page, and one that cannot says at once
+ * that they are done.
+ */
+export function compiled(gl: WebGLRenderer, node: Object3D) {
+  let done = true;
+  node.traverse((part) => {
+    const { material } = part as { material?: Material };
+    const { currentProgram } = (material ? gl.properties.get(material) : {}) as { currentProgram?: { isReady(): boolean } };
+    done &&= currentProgram?.isReady() ?? true;
+  });
+  return done;
+}
 
 /**
  * Whether this graphics chip can hold a depth up against a shadow map as it

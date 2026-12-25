@@ -22,7 +22,7 @@ export default function CraftPage() {
       <Shelf />
 
       <section className="mt-[clamp(6rem,14vw,11rem)]">
-        <PropStage name="tools" model="tools" className="mx-auto h-[clamp(11rem,38vw,31rem)] w-full max-w-[64rem]" />
+        <PropStage name="tools" className="mx-auto h-[clamp(11rem,38vw,31rem)] w-full max-w-[64rem]" />
         <Reveal className="mt-[clamp(2rem,4vw,3.5rem)]">
           <h2 className="font-display text-[clamp(2.4rem,5vw,4.4rem)] leading-[0.98] text-ink">Index</h2>
           <p className="label mt-3 text-balance">Every tool in the work, and which piece of it to find it in.</p>

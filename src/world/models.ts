@@ -23,11 +23,8 @@ export const MODEL_FILES: Record<ModelKey, string> = {
 export const DOOR_FILE = "/models/gerbang-ranting.glb";
 export const FIGURE_FILE = "/figure.webp";
 
-/** What the world cannot open without. The rest arrives behind the visitor's back. */
+/** What the world cannot do without, and so is fetched first. */
 export const ESSENTIAL: ModelKey[] = ["totem", "cabin", "bench", "bust", "gate"];
 
-/** Everything else that stands on the hub, nearest first. */
-export const GARNISH: ModelKey[] = ["bridge", "well", "fence", "harebell", "daisy", "cornflower", "buttercup", "forgetmenot", "signpost", "rune"];
-
-/** Models, the figure, and the door: what the opening screen counts. */
-export const EXPECTED = ESSENTIAL.length + 2;
+/** What the opening screen counts: the models, the figure, the door, and the rehearsal at the end. */
+export const EXPECTED = Object.keys(MODEL_FILES).length + 3;
