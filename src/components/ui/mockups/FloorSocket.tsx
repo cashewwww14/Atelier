@@ -51,7 +51,7 @@ export function FloorSocketMockup() {
           style={{ borderBottom: `1px solid ${INK.line}` }}
         >
           <div className="flex items-baseline gap-3">
-            <h1 className="text-[18px] font-semibold tracking-tight">Floor Socket 3D</h1>
+            <h2 className="text-[18px] font-semibold tracking-tight">Floor Socket 3D</h2>
             <span className="text-[11.5px]" style={{ color: INK.muted }}>
               Raw WebGL · no Three.js
             </span>

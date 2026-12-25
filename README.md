@@ -1,8 +1,9 @@
 # Atelier
 
-An interactive portfolio. Four objects stand on a workshop floor with a small
-figure sitting among them, and picking one up is how you get around. Past the
-front page there is a plain menu too.
+An interactive portfolio, set in a small country cut out of paper. Four places
+stand in it with a figure sitting among them, a path runs from one to the next,
+and walking there is how you get around. Past the front page there is a plain
+menu too.
 
 ```bash
 npm run dev -- --port 3210    # port 3000 is taken by Grafana on this machine
@@ -13,34 +14,75 @@ npm run lint
 
 ## Rules the build holds to
 
-**The page decides where the 3D goes.** A DOM element registers itself as a
-*stage* (`src/lib/stage.ts`, `src/components/ui/Stage.tsx`). The canvas reads
-that element's rectangle every frame and stands the model inside it. Layout is
-therefore ordinary CSS, and a model cannot drift onto the text beside it.
+**The page decides where the world is seen.** A DOM element registers itself as
+a *stage* (`src/lib/stage.ts`, `src/components/ui/Stage.tsx`). The scene reads
+that element's rectangle every frame and aims a camera so that the place stands
+inside it (`src/components/canvas/sights.ts`). Layout is therefore ordinary CSS,
+and the land cannot drift onto the text beside it.
 
-**The 3D never restarts.** One canvas is mounted in the root layout. Picking
-something up carries that same object to its place on the next page; going back
-returns it to the floor. Phases live in `src/lib/scene-state.tsx`, movement in
-`src/components/canvas/WorkshopObject.tsx`.
+**There is one world, and it never restarts.** One canvas is mounted in the root
+layout. Following a link moves the camera through the land to the next place, and
+going back walks back. Phases live in `src/lib/scene-state.tsx`, the cameras in
+`src/world/director.ts`.
 
-**One destination, one page.** Totem is About, workbench is Work, bust is Craft,
-gate is Contact. Each page ends with the next object, ready to be picked up.
-Order and models are in `src/data/hub.ts`.
+**One destination, one page, one place.** The Observatory is About, the Workshop
+is Work, the Library is Craft, the Gateway is Contact. Each page ends in sight of
+the next. Names and order are in `src/data/hub.ts`; where things stand is in
+`src/world/layout.ts`, once for windows wider than they are tall and once, as a
+hillside, for the rest.
 
-**It works without the 3D.** No WebGL means still pictures from `public/posters`
-in the same stages. `prefers-reduced-motion` drops the flights and reveals.
+**It works without the 3D.** Photographs of the same world, in `public/world`,
+take its place when there is no WebGL, when the browser asks to save data, and
+when a machine cannot keep up even at the lowest resolution, which is for
+`src/components/canvas/pace.ts` to say. With `prefers-reduced-motion` nothing
+flies and nothing is held back to be revealed.
+
+**What the site says comes from one place.** Every section and the résumé are
+printed from `src/data/profile.ts` and `src/data/projects.ts`. The path on About,
+the books on Craft and the index under them are counted from the same lines, so
+no page can claim more than those do.
 
 | Route | What's there |
 |---|---|
-| `/` | The arch, then the workshop: four objects and the figure |
-| `/about` | History, education, the registered copyright |
-| `/work` | Eight projects |
+| `/` | The door, then the map: four places and the figure |
+| `/about` | The path so far, the registered copyright, certificates, volunteering |
+| `/work` | Eight projects, each on its own ground |
 | `/work/[id]` | One project, with its interface running; HERO adds a case study |
-| `/craft` | The stack |
-| `/contact` | Links |
+| `/craft` | The stack as piles of books, and where each tool was used |
+| `/contact` | A postcard that opens in the visitor's own mail app, and links |
+| `/resume` | All of it on one sheet, set for printing |
 
-The arch opens **once per visit**, not once per mount: its flag is module scope
-in `Preloader.tsx`, because returning to the hub remounts it.
+The door opens **once per visit**, not once per mount: whether it has been opened
+is kept above the pages, in `scene-state.tsx`, and landing straight on a section
+counts as having come in.
+
+## The world
+
+`src/world` is plain Three.js and knows nothing about React.
+
+| File | What it does |
+|---|---|
+| `layout.ts` | Where everything stands, and how each place is framed |
+| `terrain.ts` | Heights, sliced into sheets the way a contour model is cut |
+| `paper.ts` | The one material: grain, cut edges, shade under each sheet, distance |
+| `makers.ts` | What is made rather than loaded: trees, grass, books, the telescope |
+| `build.ts` | Puts it together, and what moves in it |
+| `director.ts` | One camera per stage on screen, and the walk between them |
+| `signs.ts` | Where the four names go on the map, clear of everything else |
+| `shade.ts` | Asks the graphics chip, once, whether it can do soft shadows |
+
+Its pictures are taken by the same code, in a headless Chrome:
+
+```bash
+node scripts/photograph-world.mjs           # all of them
+node scripts/photograph-world.mjs places    # the map and the four places
+node scripts/photograph-world.mjs lands     # the ground each project stands on
+node scripts/photograph-world.mjs piles     # the books on Craft
+node scripts/photograph-world.mjs card      # what a shared link shows; needs the site running
+```
+
+Take them again after changing the world, a model, the weights in `profile.stack`
+or `scripts/photograph/lands.ts`. A new project needs an entry in `lands.ts`.
 
 **The mockups run — they are not pictures.** Built from HTML, SVG, Web Audio,
 WebGL and a real recommender. Every button works; every figure inside them is
@@ -142,6 +184,9 @@ weight is 4096×4096 PNG textures.
 ```bash
 ./scripts/optimize-assets.sh                        # 4K textures down to web size
 node scripts/cutout-figure.mjs <render.png>         # flood-fills the backdrop away
+node scripts/clear-pockets.mjs                      # and what it could not reach
+node scripts/paper-tile.mjs                         # the grain of the page
+node scripts/make-icons.mjs                         # src/app/icon.svg in the other sizes
 ```
 
 The cutout flood-fills inward from the border rather than thresholding on
@@ -152,7 +197,19 @@ Pass names to redo only some: `./scripts/optimize-assets.sh tiang-totem`.
 
 ## Learned the hard way
 
-- Objects are fitted to **both sides** of their stage. The workbench is twice as
-  wide as it is tall, and matching heights made it swallow its neighbours.
+- A place is framed by **both sides** of its stage. The workshop is wider than it
+  is tall, and matching heights alone pushed it into the words beside it.
 - Never call `WEBGL_lose_context.loseContext()` in a React cleanup — the second
   mount gets a dead context and the canvas stays blank.
+- The two maps are two worlds. Turning a phone builds the other one, so whatever
+  is made in `build.ts` has to be let go of in its `dispose()`.
+- One long frame is not a slow machine: coming back to the tab is one as well.
+  `pace.ts` goes by what most frames took. An iPhone in Low Power Mode is given
+  thirty a second whatever is drawn, so pixels given up for nothing come back.
+- The iPhone simulator calls the whole land shaded, without an error, when a
+  shadow map is read the usual way. `shade.ts` notices and settles for plainer
+  shadows. Safari on a Mac draws the soft ones.
+- `LOW` in `world/layout.ts` and `roomy` in `globals.css` are one height: under
+  it the player is small and shares a line with the names. Change both or none.
+- `/_next/image` keeps what it has made for hours. After taking new pictures,
+  `rm -rf .next/cache/images`, or the old ones are what you will be looking at.

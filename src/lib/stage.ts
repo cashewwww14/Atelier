@@ -1,27 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import type { ModelKey } from "@/world/layout";
 
 /**
- * Stages: ordinary page elements that a 3D object stands in.
+ * Stages: ordinary page elements the world shows through.
  *
- * The scene used to be placed by hand — fractions of the viewport, with label
- * positions derived from the same numbers — and every breakpoint needed its own
- * set. Now the page lays itself out with CSS, marks a box as a stage, and the
- * render loop reads that box each frame and stands the model on its bottom
- * edge. Layout decides where things go; the scene follows, including while the
+ * The page lays itself out with CSS and marks a box as a stage. Every frame the
+ * scene reads where that box is and points a camera at the right place for it,
+ * so layout decides where things go and the scene follows, including while the
  * page scrolls.
  *
  * Keys in use:
- *   hub:<id>    the object's slot on the hub
- *   hero:<id>   the opening of that object's own section
- *   next:<id>   the end of another section, where it waits to be picked up
- *   prop:<key>  a one-off model that belongs to a page, not to navigation
+ *   hero:<id>   the opening of a place's own section
+ *   next:<id>   the end of another section, where it waits to be visited
+ *   prop:<key>  a detail of the world that belongs to one page
+ *   stop:<n>    an entry in the journey on the About page; measured, not drawn in
+ *   ghost       where the opening of a section *will* be, before it is mounted
  *   door        the arch over the opening screen
  */
 const stages = new Map<string, HTMLElement>();
 
 export const getStage = (key: string) => stages.get(key);
+export const allStages = () => stages.entries();
 
 export function useStage(key: string) {
   return useCallback(
@@ -37,48 +38,27 @@ export function useStage(key: string) {
   );
 }
 
-/** A model that lives on one page. The canvas loads it only once it is asked for. */
-export interface PropSpec {
-  key: string;
-  model: string;
-  yaw: number;
-  pitch: number;
-  /** How far it turns as its stage crosses the screen, in radians. */
-  turn: number;
-  /** Hangs instead of standing, so it casts nothing at its base. */
-  hung?: boolean;
+/* ------------------------------------------------------------------ */
+/* Models only one page needs                                          */
+/* ------------------------------------------------------------------ */
+
+const asked = new Set<ModelKey>();
+const askListeners = new Set<(key: ModelKey) => void>();
+
+/** Fetches a model that is not part of the hub, once its page comes near it. */
+export function askFor(key: ModelKey) {
+  if (asked.has(key)) return;
+  asked.add(key);
+  askListeners.forEach((fn) => fn(key));
 }
 
-let props: readonly PropSpec[] = [];
-const propListeners = new Set<() => void>();
-const NO_PROPS: readonly PropSpec[] = [];
-
-function setProps(next: readonly PropSpec[]) {
-  props = next;
-  propListeners.forEach((fn) => fn());
-}
-
-function subscribeProps(fn: () => void) {
-  propListeners.add(fn);
-  return () => propListeners.delete(fn);
-}
-
-export const useSceneProps = () =>
-  useSyncExternalStore(
-    subscribeProps,
-    () => props,
-    () => NO_PROPS,
-  );
-
-export function useSceneProp(spec: PropSpec, active: boolean) {
-  const { key, model, yaw, pitch, turn, hung } = spec;
-  const stable = useMemo(() => ({ key, model, yaw, pitch, turn, hung }), [key, model, yaw, pitch, turn, hung]);
-
-  useEffect(() => {
-    if (!active) return;
-    setProps([...props.filter((p) => p.key !== stable.key), stable]);
-    return () => setProps(props.filter((p) => p !== stable));
-  }, [stable, active]);
+/** Told about everything asked for, including before anyone was listening. */
+export function onAsked(fn: (key: ModelKey) => void) {
+  askListeners.add(fn);
+  asked.forEach(fn);
+  return () => {
+    askListeners.delete(fn);
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -86,11 +66,8 @@ export function useSceneProp(spec: PropSpec, active: boolean) {
 /* ------------------------------------------------------------------ */
 
 /**
- * What the opening screen waits for, counted by the scene itself.
- *
- * drei's `useProgress` does this too, but importing it from the hub pulled the
- * whole of three.js into the page's first bundle — in front of the very screen
- * that exists to cover that download.
+ * What the opening screen waits for, counted by the scene itself, so that the
+ * screen covering the download of three.js does not have to import it.
  */
 const loaded = new Set<string>();
 const loadListeners = new Set<() => void>();
@@ -120,12 +97,15 @@ export const useLoadedCount = () =>
  * through React would re-render the tree on every pointer move.
  */
 export const input = {
-  /** Pointer in -1..1, y up. */
+  /** Pointer in -1..1, y up, and in pixels. `over` once a mouse has been seen. */
   x: 0,
   y: 0,
-  /** Hub object under the pointer or holding keyboard focus. */
+  px: 0,
+  py: 0,
+  over: false,
+  /** Place under the pointer or holding keyboard focus. */
   hovered: null as string | null,
-  /** Turn applied by dragging the hero object, plus what is left of the throw. */
+  /** Turn applied by dragging the opening of a section, plus what is left of the throw. */
   dragYaw: 0,
   dragVelocity: 0,
   dragging: false,

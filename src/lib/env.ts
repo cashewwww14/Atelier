@@ -24,33 +24,32 @@ function useMediaQuery(query: string, serverFallback = false) {
   );
 }
 
+/** The same question the `wide:` variant asks in CSS: a landscape, or a hillside. */
+export const useWideWindow = () => useMediaQuery("(min-width: 640px) and (min-aspect-ratio: 1/1)", true);
 export const useIsCompact = () => useMediaQuery("(max-width: 860px)");
 export const useReducedMotion = () => useMediaQuery("(prefers-reduced-motion: reduce)");
 export const useCoarsePointer = () => useMediaQuery("(pointer: coarse)");
 
 /**
- * Tiered quality. The scene is authored at `high` and degrades by dropping
- * whole systems rather than scaling everything down uniformly — a blurry
- * full-effect frame looks worse than a crisp reduced one.
+ * How much of the scene to build. Decided before the first frame from what the
+ * device admits to; the render loop then trades resolution for smoothness by
+ * itself, and gives way to pictures if even that is not enough.
  */
-export type Quality = "high" | "medium" | "low";
+export type Quality = "high" | "low";
 
 let weakDevice: boolean | null = null;
 
-/** Rough proxy for GPU class, deliberately conservative. Never changes. */
 function isWeakDevice() {
   if (weakDevice !== null) return weakDevice;
   if (typeof navigator === "undefined") return false;
   const cores = navigator.hardwareConcurrency ?? 4;
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
-  weakDevice = cores <= 4 || mem <= 4;
+  // Only Chromium says how much memory there is. Silence is not weakness.
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  weakDevice = cores <= 4 || memory <= 4;
   return weakDevice;
 }
 
 export function useQuality(): Quality {
   const compact = useIsCompact();
-  const reduced = useReducedMotion();
-
-  if (reduced || isWeakDevice()) return "low";
-  return compact ? "medium" : "high";
+  return compact || isWeakDevice() ? "low" : "high";
 }

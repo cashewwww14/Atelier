@@ -1,64 +1,45 @@
-import type { Metadata } from "next";
 import { PageShell } from "@/components/PageShell";
+import { Several, Shelf } from "@/components/Shelf";
 import { Reveal } from "@/components/ui/Reveal";
 import { PropStage } from "@/components/ui/Stage";
+import { INDEX } from "@/data/craft";
 import { profile } from "@/data/profile";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
-  title: `Craft — ${profile.name}`,
-  description: "The tools that actually get picked up, and how often.",
-};
-
-/**
- * Type size from how often a tool is used. Squared, because the weights sit
- * between 0.55 and 1 and a straight scale makes everything look the same.
- */
-const sizeFor = (weight: number) => {
-  const t = ((weight - 0.5) / 0.5) ** 2;
-  return `clamp(${(1.2 + t * 1.1).toFixed(2)}rem, ${(1.3 + t * 3.1).toFixed(2)}vw, ${(1.35 + t * 2.55).toFixed(2)}rem)`;
-};
+export const metadata = pageMeta(
+  "/craft",
+  `Craft — ${profile.name}`,
+  `The languages, frameworks and tools ${profile.name} works with, how often each one gets picked up, and which project used it.`,
+);
 
 export default function CraftPage() {
   return (
     <PageShell
       object="craft"
       title="What he works with"
-      lede="The bigger the name, the more often that tool actually comes off the wall. It says nothing about how good it looks on a CV."
+      lede="The thicker the book, the more often it actually gets opened. It says nothing about how good it looks on a CV."
     >
-      <PropStage
-        name="tools"
-        model="/models/dinding-perkakas.glb"
-        poster="/posters/dinding-perkakas.webp"
-        pitch={0.02}
-        turn={0.55}
-        hung
-        className="mx-auto h-[clamp(11rem,40vw,34rem)] w-full max-w-[68rem]"
-      />
+      <Shelf />
 
-      <div className="mt-[clamp(4rem,10vw,8rem)]">
-        {profile.stack.map((group) => (
-          <section
-            key={group.group}
-            className="grid gap-x-[clamp(2rem,5vw,5rem)] gap-y-6 border-t border-rule py-[clamp(2rem,4vw,3.5rem)] md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]"
-          >
-            <Reveal>
-              <h2 className="label md:pt-2">{group.group}</h2>
-            </Reveal>
-            <ul className="flex flex-wrap items-baseline gap-x-[clamp(1.75rem,3.4vw,3.25rem)] gap-y-7">
-              {[...group.items]
-                .sort((a, b) => b.weight - a.weight)
-                .map((item, i) => (
-                  <Reveal key={item.name} as="li" delay={i * 0.05}>
-                    <span className="block font-display leading-[1.05] text-ink" style={{ fontSize: sizeFor(item.weight) }}>
-                      {item.name}
-                    </span>
-                    <span className="mt-1.5 block text-[14px] text-muted">{item.note}</span>
-                  </Reveal>
-                ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      <section className="mt-[clamp(6rem,14vw,11rem)]">
+        <PropStage name="tools" model="tools" className="mx-auto h-[clamp(11rem,38vw,31rem)] w-full max-w-[64rem]" />
+        <Reveal className="mt-[clamp(2rem,4vw,3.5rem)]">
+          <h2 className="font-display text-[clamp(2.4rem,5vw,4.4rem)] leading-[0.98] text-ink">Index</h2>
+          <p className="label mt-3 text-balance">Every tool in the work, and which piece of it to find it in.</p>
+        </Reveal>
+        <Reveal delay={0.06}>
+          <dl className="book-index mt-10">
+            {INDEX.map((entry) => (
+              <div key={entry.name} className="break-inside-avoid pb-3 text-[15px] leading-snug sm:text-[16px]">
+                <dt className="inline text-ink">{entry.name}, </dt>
+                <dd className="inline text-muted">
+                  <Several of={entry.found} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Reveal>
+      </section>
     </PageShell>
   );
 }

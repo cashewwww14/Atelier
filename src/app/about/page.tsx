@@ -1,119 +1,76 @@
-import type { Metadata } from "next";
-import Image from "next/image";
 import type { ReactNode } from "react";
+import { Journey } from "@/components/Journey";
 import { PageShell } from "@/components/PageShell";
 import { Reveal } from "@/components/ui/Reveal";
 import { SceneLink } from "@/components/ui/SceneLink";
 import { PropStage } from "@/components/ui/Stage";
 import { profile } from "@/data/profile";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
-  title: `About — ${profile.name}`,
-  description: profile.tagline,
-};
+export const metadata = pageMeta("/about", `About — ${profile.name}`, profile.intro.join(" "));
+
+const { education, publication } = profile;
+
+const FACTS = [
+  { label: "Studying", value: education.degree, sub: `${education.school}, ${education.period}` },
+  { label: "GPA", value: education.gpa },
+  { label: "Based in", value: profile.location, sub: "Open to remote" },
+];
 
 export default function AboutPage() {
+  const [shape, days] = profile.intro;
   return (
-    <PageShell object="about" title="Who works here" lede={profile.intro.join(" ")}>
-      <Reveal>
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-8 border-t border-ink pt-6 lg:grid-cols-4">
-          <Fact label="Studying" value={profile.education.degree} sub={profile.education.school} />
-          <Fact label="GPA" value={profile.education.gpa} sub={profile.education.period} />
-          <Fact label="Based in" value={profile.location} sub="Open to remote" />
-          <Fact label="Copyright" value={profile.publication.year} sub="Moditium, registered with DJKI" />
-        </dl>
-      </Reveal>
-
-      <Section title="Track record">
-        <ol>
-          {profile.experience.map((job) => (
-            <Reveal
-              key={job.org}
-              as="li"
-              className="grid gap-x-[clamp(2rem,5vw,5rem)] gap-y-5 border-t border-rule py-9 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
-            >
-              <div>
-                {/* The logo carries the name, so printing both would say it
-                    twice. The heading keeps the text for screen readers; the
-                    capstone has no mark of its own and is set in type. */}
-                <h3 className="flex min-h-9 items-center font-display text-[1.5rem] leading-tight text-ink">
-                  {"logo" in job ? (
-                    <Image
-                      src={job.logo.src}
-                      alt={job.org}
-                      width={job.logo.w}
-                      height={job.logo.h}
-                      style={{ height: job.logo.d, width: "auto" }}
-                      // 2–8KB each, and they are the headings of this list.
-                      loading="eager"
-                    />
-                  ) : (
-                    job.org
-                  )}
-                </h3>
-                <p className="mt-3 text-[15px] text-ink">{job.period}</p>
-                <p className="text-[15px] text-muted">{job.place}</p>
-              </div>
-
-              <div>
-                <p className="font-display text-[1.5rem] leading-tight text-ink">{job.role}</p>
-                <ul className="mt-4 space-y-3">
-                  {job.points.map((point) => (
-                    <li key={point} className="max-w-[64ch] text-[16px] leading-relaxed text-body">
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-                {"certificate" in job && (
-                  <a href={job.certificate.url} target="_blank" rel="noopener noreferrer" className="ink-link mt-5 inline-block text-[15px]">
-                    {job.certificate.label} <span aria-hidden>↗</span>
-                  </a>
-                )}
-                {"project" in job && (
-                  <SceneLink href={job.project.href} className="ink-link mt-5 inline-block text-[15px]">
-                    {job.project.label} <span aria-hidden>→</span>
-                  </SceneLink>
-                )}
-              </div>
-            </Reveal>
-          ))}
-        </ol>
-      </Section>
-
-      <section className="mt-[clamp(5rem,12vw,9rem)] grid items-end gap-x-10 gap-y-8 border-t border-rule pt-[clamp(2rem,5vw,4rem)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <PropStage
-          name="rune"
-          model="/models/batu-rune.glb"
-          poster="/posters/batu-rune.webp"
-          yaw={0.35}
-          pitch={0.1}
-          turn={-0.5}
-          className="mx-auto h-[clamp(15rem,42vh,25rem)] w-full max-w-[26rem]"
-        />
+    <PageShell object="about" title="Who works here" lede={shape}>
+      <section className="grid items-end gap-x-[clamp(2.5rem,7vw,7rem)] gap-y-12 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Reveal>
-          <p className="label">Set in stone</p>
-          <h2 className="mt-3 text-balance font-display text-[clamp(2.2rem,4.6vw,3.9rem)] leading-[0.98] text-ink">
-            {profile.publication.title}
-          </h2>
-          <p className="mt-6 max-w-[54ch] text-[16px] leading-relaxed text-body">
-            {profile.publication.detail} Issued by the {profile.publication.issuer}, {profile.publication.year}.
-          </p>
-          <SceneLink href="/work/moditium" className="ink-link mt-6 inline-block text-[15px]">
-            Try Moditium <span aria-hidden>→</span>
-          </SceneLink>
+          <h2 className="sr-only">What he does</h2>
+          <p className="text-pretty font-display text-[clamp(1.75rem,3.3vw,2.9rem)] leading-[1.2] text-ink">{days}</p>
+        </Reveal>
+        <Reveal delay={0.08}>
+          <dl>
+            {FACTS.map((fact) => (
+              <div key={fact.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-4 border-t border-rule py-4">
+                <dt className="label">{fact.label}</dt>
+                <dd>
+                  <span className="block font-display text-[1.4rem] leading-tight text-ink">{fact.value}</span>
+                  {fact.sub && <span className="mt-1 block text-[14px] leading-snug text-muted">{fact.sub}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Reveal>
       </section>
 
-      <Section title="Certifications">
-        <ul>
-          {profile.certifications.map((c) => (
-            <Reveal key={c.name} as="li" className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-t border-rule py-5">
-              <span className="font-display text-[1.4rem] leading-tight text-ink">{c.name}</span>
-              <span className="text-[15px] text-muted">{c.issuer}</span>
-            </Reveal>
-          ))}
-        </ul>
+      <Section title="The path so far" note="Newest first, back to where it started.">
+        <Journey />
       </Section>
+
+      <section className="mt-[clamp(3.5rem,14vw,11rem)] grid gap-x-[clamp(2rem,5vw,5rem)] gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <PropStage name="rune" className="mx-auto h-[clamp(15rem,38svh,24rem)] w-full max-w-[32rem] lg:h-[clamp(17rem,52vh,31rem)]" />
+        <div>
+          <Reveal>
+            <p className="label">Set in stone</p>
+            <h2 className="mt-3 text-balance font-display text-[clamp(2.2rem,4.6vw,3.9rem)] leading-[0.98] text-ink">{publication.title}</h2>
+            <p className="mt-6 max-w-[54ch] text-pretty text-[16px] leading-relaxed text-body">
+              {publication.detail} Issued by the {publication.issuer}, {publication.year}.
+            </p>
+            <SceneLink href="/work/moditium" className="ink-link mt-6 inline-block text-[15px]">
+              Try Moditium <span aria-hidden>→</span>
+            </SceneLink>
+          </Reveal>
+          <Reveal>
+            <h3 className="label mt-14">Certificates</h3>
+            <ul className="mt-3">
+              {profile.certifications.map((c) => (
+                <li key={c.name} className="border-t border-rule py-4">
+                  <span className="block font-display text-[1.35rem] leading-tight text-ink">{c.name}</span>
+                  <span className="mt-1 block text-[14px] text-muted">{c.issuer}</span>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+        </div>
+      </section>
 
       <Section title="Outside of work">
         <ul className="grid gap-x-[clamp(2rem,5vw,5rem)] md:grid-cols-2">
@@ -125,7 +82,7 @@ export default function AboutPage() {
                 <span className="shrink-0 text-[14px] text-muted">{v.period}</span>
               </p>
               <p className="mt-1 text-[15px] text-moss">{v.role}</p>
-              <p className="mt-2 max-w-[56ch] text-[15px] leading-relaxed text-body">{v.desc}</p>
+              <p className="mt-2 max-w-[56ch] text-pretty text-[15px] leading-relaxed text-body">{v.desc}</p>
             </Reveal>
           ))}
         </ul>
@@ -143,7 +100,7 @@ export default function AboutPage() {
                 <span className="mt-2 block text-balance font-display text-[clamp(1.5rem,2.2vw,1.95rem)] leading-tight text-ink">
                   {post.title}
                 </span>
-                <span className="mt-3 block max-w-[56ch] text-[15px] leading-relaxed text-body">{post.excerpt}</span>
+                <span className="mt-3 block max-w-[56ch] text-pretty text-[15px] leading-relaxed text-body">{post.excerpt}</span>
                 <span className="mt-4 inline-block text-[15px] text-ink">
                   <span className="nav-link">Read on LinkedIn</span> <span aria-hidden>↗</span>
                 </span>
@@ -156,23 +113,14 @@ export default function AboutPage() {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="mt-[clamp(5rem,12vw,9rem)]">
-      <Reveal>
-        <h2 className="mb-8 font-display text-[clamp(2.2rem,4.6vw,3.9rem)] leading-[0.98] text-ink">{title}</h2>
+    <section className="mt-[clamp(6rem,14vw,11rem)]">
+      <Reveal className="mb-[clamp(2rem,4vw,3.5rem)]">
+        <h2 className="font-display text-[clamp(2.4rem,5vw,4.4rem)] leading-[0.98] text-ink">{title}</h2>
+        {note && <p className="label mt-3">{note}</p>}
       </Reveal>
       {children}
     </section>
-  );
-}
-
-function Fact({ label, value, sub }: { label: string; value: string; sub: string }) {
-  return (
-    <div>
-      <dt className="label">{label}</dt>
-      <dd className="mt-1.5 font-display text-[clamp(1.25rem,1.8vw,1.6rem)] leading-tight text-ink">{value}</dd>
-      <dd className="mt-1 text-[14px] text-muted">{sub}</dd>
-    </div>
   );
 }

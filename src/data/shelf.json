@@ -1,0 +1,389 @@
+{
+  "automation-infra": {
+    "width": 1050,
+    "height": 1066,
+    "front": {
+      "left": 10.76,
+      "top": 76.67,
+      "width": 87.24,
+      "height": 15.81,
+      "pixels": [
+        916,
+        166
+      ]
+    },
+    "books": {
+      "n8n": {
+        "left": 19.9,
+        "top": 56.19,
+        "width": 59.81,
+        "height": 28.1,
+        "pixels": [
+          628,
+          295
+        ],
+        "title": {
+          "x": 55.04,
+          "y": 74.43,
+          "width": 31.54,
+          "height": 14.93,
+          "slant": -5.86
+        }
+      },
+      "docker-compose": {
+        "left": 19.14,
+        "top": 43.52,
+        "width": 60,
+        "height": 24.38,
+        "pixels": [
+          630,
+          256
+        ],
+        "title": {
+          "x": 53.83,
+          "y": 58.74,
+          "width": 32.34,
+          "height": 14.29,
+          "slant": -4.3
+        }
+      },
+      "linux-vm": {
+        "left": 20.1,
+        "top": 33.81,
+        "width": 58,
+        "height": 18.57,
+        "pixels": [
+          609,
+          195
+        ],
+        "title": {
+          "x": 53.04,
+          "y": 45.36,
+          "width": 31.91,
+          "height": 11.13,
+          "slant": -2.84
+        }
+      },
+      "google-cloud": {
+        "left": 20.48,
+        "top": 24.29,
+        "width": 59.43,
+        "height": 15.9,
+        "pixels": [
+          624,
+          167
+        ],
+        "title": {
+          "x": 53.95,
+          "y": 33.71,
+          "width": 33.06,
+          "height": 10.59,
+          "slant": -1.94
+        }
+      },
+      "turborepo": {
+        "left": 19.52,
+        "top": 0,
+        "width": 58.19,
+        "height": 28.57,
+        "pixels": [
+          611,
+          300
+        ],
+        "title": {
+          "x": 51.79,
+          "y": 22.34,
+          "width": 32.95,
+          "height": 10.78,
+          "slant": -1.09
+        }
+      }
+    }
+  },
+  "backend-data": {
+    "width": 1050,
+    "height": 959,
+    "front": {
+      "left": 27.14,
+      "top": 59.24,
+      "width": 62.86,
+      "height": 23.43,
+      "pixels": [
+        660,
+        246
+      ]
+    },
+    "books": {
+      "python": {
+        "left": 19.81,
+        "top": 47.62,
+        "width": 60.19,
+        "height": 26.48,
+        "pixels": [
+          632,
+          278
+        ],
+        "title": {
+          "x": 54.95,
+          "y": 64.62,
+          "width": 32.19,
+          "height": 13.97,
+          "slant": -5.67
+        }
+      },
+      "laravel-php": {
+        "left": 21.24,
+        "top": 36.1,
+        "width": 59.33,
+        "height": 22.57,
+        "pixels": [
+          623,
+          237
+        ],
+        "title": {
+          "x": 54.92,
+          "y": 50.26,
+          "width": 32.78,
+          "height": 13.45,
+          "slant": -3.63
+        }
+      },
+      "mysql-postgresql": {
+        "left": 20,
+        "top": 24.1,
+        "width": 57.05,
+        "height": 19.81,
+        "pixels": [
+          599,
+          208
+        ],
+        "title": {
+          "x": 52.11,
+          "y": 35.74,
+          "width": 31.75,
+          "height": 13.8,
+          "slant": -2.38
+        }
+      },
+      "fastapi": {
+        "left": 20.67,
+        "top": 13.14,
+        "width": 59.43,
+        "height": 15.81,
+        "pixels": [
+          624,
+          166
+        ],
+        "title": {
+          "x": 54.58,
+          "y": 21.75,
+          "width": 32.62,
+          "height": 12.25,
+          "slant": -1.42
+        }
+      },
+      "machine-learning": {
+        "left": 21.62,
+        "top": 3.43,
+        "width": 56.38,
+        "height": 12.1,
+        "pixels": [
+          592,
+          127
+        ],
+        "title": {
+          "x": 53.17,
+          "y": 9.43,
+          "width": 31.59,
+          "height": 11.01,
+          "slant": -0.37
+        }
+      }
+    }
+  },
+  "frontend": {
+    "width": 1050,
+    "height": 927,
+    "front": {
+      "left": 9.05,
+      "top": 63.24,
+      "width": 72.29,
+      "height": 16.57,
+      "pixels": [
+        759,
+        174
+      ]
+    },
+    "books": {
+      "next-js-react": {
+        "left": 20.48,
+        "top": 44.76,
+        "width": 60,
+        "height": 25.9,
+        "pixels": [
+          630,
+          272
+        ],
+        "title": {
+          "x": 54.32,
+          "y": 61.66,
+          "width": 33.43,
+          "height": 14,
+          "slant": -4.61
+        }
+      },
+      "typescript": {
+        "left": 22.1,
+        "top": 32.57,
+        "width": 57.71,
+        "height": 22.67,
+        "pixels": [
+          606,
+          238
+        ],
+        "title": {
+          "x": 54.07,
+          "y": 46.57,
+          "width": 32.83,
+          "height": 14.42,
+          "slant": -3.02
+        }
+      },
+      "tailwind": {
+        "left": 20.19,
+        "top": 21.14,
+        "width": 60.57,
+        "height": 18.95,
+        "pixels": [
+          636,
+          199
+        ],
+        "title": {
+          "x": 55.7,
+          "y": 32.04,
+          "width": 32.1,
+          "height": 12.91,
+          "slant": -2.8
+        }
+      },
+      "three-js-r3f": {
+        "left": 20.57,
+        "top": 11.9,
+        "width": 59.05,
+        "height": 13.81,
+        "pixels": [
+          620,
+          145
+        ],
+        "title": {
+          "x": 54.59,
+          "y": 19.36,
+          "width": 32.08,
+          "height": 10.73,
+          "slant": -1.4
+        }
+      },
+      "glsl": {
+        "left": 22.19,
+        "top": 3.43,
+        "width": 57.05,
+        "height": 10.48,
+        "pixels": [
+          599,
+          110
+        ],
+        "title": {
+          "x": 54.08,
+          "y": 8.62,
+          "width": 32.12,
+          "height": 9.43,
+          "slant": -0.33
+        }
+      }
+    }
+  },
+  "visualisation": {
+    "width": 1050,
+    "height": 1033,
+    "front": {
+      "left": 14.48,
+      "top": 76.57,
+      "width": 67.24,
+      "height": 14.76,
+      "pixels": [
+        706,
+        155
+      ]
+    },
+    "books": {
+      "git": {
+        "left": 21.43,
+        "top": 53.62,
+        "width": 58.86,
+        "height": 26.95,
+        "pixels": [
+          618,
+          283
+        ],
+        "title": {
+          "x": 53.9,
+          "y": 71.44,
+          "width": 33.55,
+          "height": 14.98,
+          "slant": -4.03
+        }
+      },
+      "pandas": {
+        "left": 21.33,
+        "top": 42.48,
+        "width": 58.29,
+        "height": 22.1,
+        "pixels": [
+          612,
+          232
+        ],
+        "title": {
+          "x": 54.44,
+          "y": 56.61,
+          "width": 32.18,
+          "height": 12.47,
+          "slant": -3.78
+        }
+      },
+      "grafana": {
+        "left": 21.52,
+        "top": 31.9,
+        "width": 58.57,
+        "height": 19.33,
+        "pixels": [
+          615,
+          203
+        ],
+        "title": {
+          "x": 55.71,
+          "y": 43.66,
+          "width": 31.11,
+          "height": 11.89,
+          "slant": -3.3
+        }
+      },
+      "tableau": {
+        "left": 18.76,
+        "top": 2.86,
+        "width": 58.76,
+        "height": 35.33,
+        "pixels": [
+          617,
+          371
+        ],
+        "title": {
+          "x": 53.1,
+          "y": 32.17,
+          "width": 31.29,
+          "height": 9.4,
+          "slant": -2.39
+        }
+      }
+    }
+  }
+}

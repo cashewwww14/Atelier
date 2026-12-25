@@ -73,26 +73,15 @@ export function LiveMockup({ id, accent, frame }: LiveMockupProps) {
   const Mockup = MOCKUPS[id];
   if (!Mockup) return null;
 
-  return (
-    <figure className="m-0">
-      {frame === "phone" ? (
-        <div className="flex justify-center">
-          <PhoneFrame accent={accent}>
-            <Mockup />
-          </PhoneFrame>
-        </div>
-      ) : (
-        <BrowserFrame url={MOCKUP_URLS[id]} accent={accent}>
-          <Scaled>
-            <Mockup />
-          </Scaled>
-        </BrowserFrame>
-      )}
-
-      <figcaption className="label mt-4 text-center">
-        This runs. Click around; all the data in it is made up.
-        {frame === "browser" && <span className="md:hidden"> Swipe sideways to see the rest.</span>}
-      </figcaption>
-    </figure>
+  return frame === "phone" ? (
+    <PhoneFrame accent={accent}>
+      <Mockup />
+    </PhoneFrame>
+  ) : (
+    <BrowserFrame url={MOCKUP_URLS[id]} accent={accent}>
+      <Scaled>
+        <Mockup />
+      </Scaled>
+    </BrowserFrame>
   );
 }

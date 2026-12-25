@@ -2,16 +2,19 @@
 
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
-import { useReducedMotion } from "@/lib/env";
+import { useQuality, useReducedMotion, useWideWindow } from "@/lib/env";
 import { useScene } from "@/lib/scene-state";
 
-const HubScene = dynamic(() => import("./HubScene").then((m) => m.HubScene), { ssr: false });
+const WorldCanvas = dynamic(() => import("./WorldCanvas").then((m) => m.WorldCanvas), { ssr: false });
 
-/** A model that fails to load, or a lost context, must not take the page with it. */
-class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
+/** A lost context or a driver that gives up must not take the page with it. */
+class Quiet extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -21,30 +24,34 @@ class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
 /**
  * The 3D layer, mounted once in the root layout and never unmounted.
  *
- * Putting the canvas in a page would restart it on every navigation — a WebGL
- * context teardown, a reload of four models, and a hard cut where the whole
- * design depends on continuity. Here it simply keeps running while the pages
- * change above it.
+ * Putting the canvas in a page would restart it on every navigation: a WebGL
+ * context torn down, a dozen models loaded again, and a hard cut where the
+ * whole design depends on continuity. Here it keeps running while the pages
+ * change around it, and a page change is a camera move.
  *
- * It never takes the pointer. The page's own buttons and links sit over the
- * stages, so hovering, clicking, tabbing and touching all go through real
- * elements and the scene only reacts.
+ * It sits between the page's background and its words, so the name on the hub
+ * is behind the treetops while every label stays in front, and it never takes
+ * the pointer: what is clicked, tabbed to and read is always a real element.
  */
 export function SceneRoot() {
-  const { focused, leaving, exiting, onHub, entered, webgl } = useScene();
+  const { focused, leaving, onHub, entered, webgl, giveUp } = useScene();
   const reduced = useReducedMotion();
+  const wide = useWideWindow();
+  const quality = useQuality();
   if (!webgl) return null;
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
-      <Quiet>
-        <HubScene
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-[5] print:hidden">
+      <Quiet onFail={giveUp}>
+        <WorldCanvas
+          onHub={onHub}
           focused={focused}
           leaving={leaving}
-          exiting={exiting}
-          onHub={onHub}
           entered={entered}
-          reduced={reduced}
+          calm={reduced}
+          tall={!wide}
+          lite={quality !== "high"}
+          onTooSlow={giveUp}
         />
       </Quiet>
     </div>

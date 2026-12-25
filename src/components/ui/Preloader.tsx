@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { HUB } from "@/data/hub";
 import { profile } from "@/data/profile";
 import { useScene } from "@/lib/scene-state";
 import { useLoadedCount, useStage } from "@/lib/stage";
+import { EXPECTED } from "@/world/models";
 import { Magnetic } from "./Magnetic";
-
-/** The four objects and the arch. */
-const EXPECTED = HUB.length + 1;
 
 /** After this long the door opens whether or not everything has arrived. */
 const PATIENCE_MS = 9000;
@@ -20,8 +17,9 @@ const PATIENCE_MS = 9000;
  * with the page, so a screen that dismisses itself would land them in a silent
  * hub. Asking them to step inside collects that gesture honestly.
  *
- * The door is a real one: a birch arch, drawn by the scene around these words.
- * Clicking does not fade it away, it walks you through it.
+ * The door is a real one: a birch arch, drawn by the scene around these words,
+ * with the map of the place lying behind it. Clicking does not fade it away, it
+ * walks you through it, and the map stands up.
  *
  * It must always open. A model that never loads, or a browser with no WebGL at
  * all, used to leave this at zero per cent with no way past.
@@ -61,45 +59,46 @@ export function Preloader() {
       }}
     >
       {/* One square holds both the arch and the words in its opening, so they
-          stay together at every window. */}
-      <div className="relative grid h-[min(86svh,96vw)] w-[min(86svh,96vw)] place-items-center">
-      <div ref={door} aria-hidden className="absolute inset-0" />
+          stay together at every window. A phone on its side has no height to
+          spare: the arch takes nearly all of it, and the words come down. */}
+      <div className="relative grid aspect-square h-[min(max(86svh,min(97svh,20rem)),96vw)] place-items-center">
+        <div ref={door} aria-hidden className="absolute inset-0" />
 
-      <div className="relative mt-[14%] flex w-[56%] flex-col items-center text-center">
-        <p className="rise font-display text-[clamp(1.55rem,min(6.2vw,5.4svh),3.1rem)] leading-[1.02] text-ink">
-          {profile.shortName}&rsquo;s workshop
-        </p>
-        <p className="rise mt-2.5 text-balance text-[14px] leading-snug text-muted sm:text-[15px]" style={{ animationDelay: "120ms" }}>
-          {profile.role}
-        </p>
+        <div className="door-words relative mt-[14%] flex w-[56%] flex-col items-center text-center">
+          <p className="rise font-display text-[clamp(min(1.55rem,6.6svh),min(6.2vw,5.4svh),3.1rem)] leading-[1.02] text-ink">
+            {profile.shortName}&rsquo;s atelier
+          </p>
+          <p className="rise mt-2.5 text-balance text-[clamp(0.78rem,4.4svh,0.875rem)] leading-snug text-muted roomy:text-[15px]" style={{ animationDelay: "120ms" }}>
+            {profile.role}
+          </p>
 
-        {/* Loading and ready share one slot, so the swap happens in place. */}
-        <div className="relative mt-[7%] grid h-14 w-full place-items-center">
-          <span
-            role="progressbar"
-            aria-label="Loading the workshop"
-            aria-valuenow={Math.round(share * 100)}
-            className="absolute h-px w-40 overflow-hidden bg-edge transition-opacity duration-500"
-            style={{ opacity: ready ? 0 : 1 }}
-          >
+          {/* Loading and ready share one slot, so the swap happens in place. */}
+          <div className="relative mt-[7%] grid h-14 w-full place-items-center">
             <span
-              className="block h-full w-full origin-left bg-moss transition-transform duration-700 [transition-timing-function:var(--ease-out-expo)]"
-              style={{ transform: `scaleX(${0.06 + share * 0.94})` }}
-            />
-          </span>
+              role="progressbar"
+              aria-label="Loading the atelier"
+              aria-valuenow={Math.round(share * 100)}
+              className="absolute h-px w-40 overflow-hidden bg-edge transition-opacity duration-500"
+              style={{ opacity: ready ? 0 : 1 }}
+            >
+              <span
+                className="block h-full w-full origin-left bg-moss transition-transform duration-700 [transition-timing-function:var(--ease-out-expo)]"
+                style={{ transform: `scaleX(${0.06 + share * 0.94})` }}
+              />
+            </span>
 
-          <span
-            className="transition-[opacity,transform] duration-700 [transition-timing-function:var(--ease-out-expo)]"
-            style={{ opacity: ready ? 1 : 0, transform: ready ? "none" : "translateY(10px)" }}
-          >
-            <Magnetic>
-              <button onClick={enterSite} disabled={!ready} className="button-solid">
-                Step inside
-              </button>
-            </Magnetic>
-          </span>
+            <span
+              className="transition-[opacity,transform] duration-700 [transition-timing-function:var(--ease-out-expo)]"
+              style={{ opacity: ready ? 1 : 0, transform: ready ? "none" : "translateY(10px)" }}
+            >
+              <Magnetic>
+                <button onClick={enterSite} disabled={!ready} className="button-solid">
+                  Step inside
+                </button>
+              </Magnetic>
+            </span>
+          </div>
         </div>
-      </div>
       </div>
     </div>
   );

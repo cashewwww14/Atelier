@@ -17,17 +17,20 @@ import { useReducedMotion } from "@/lib/env";
 import { input } from "@/lib/stage";
 
 /**
- * Shared state between the persistent 3D scene and the pages drawn over it.
+ * Shared state between the persistent 3D world and the pages drawn around it.
  *
  * The canvas lives in the root layout so navigation never unmounts it. That is
- * what lets one object leave the hub, hold the frame while the next page loads,
- * and then stand in that page's opening — one continuous object rather than two
- * animations that happen to look alike.
+ * what lets the camera leave the hub, keep moving while the next page loads,
+ * and settle in that page's opening: one journey, not two animations that
+ * happen to look alike.
  */
 interface SceneState {
   /** Object owning the current route, or null on the hub. */
   focused: string | null;
-  /** Object mid-exit, between the click and the route change. */
+  /**
+   * Where the visitor is headed, between the click and the route change: the id
+   * of a place, or "hub". The camera sets off while the page is still clearing.
+   */
   leaving: string | null;
   /** True while the current page is clearing out, whatever comes next. */
   exiting: boolean;
@@ -46,26 +49,34 @@ interface SceneState {
   entered: boolean;
   /** Open the door. Idempotent; the first call is the one that counts. */
   enterSite: () => void;
-  /** False where WebGL is missing, so pages show pictures of the models. */
+  /** False where the world cannot be drawn, so pages show pictures of it. */
   webgl: boolean;
+  /** Stop drawing it: the machine cannot keep up, or the context is gone. */
+  giveUp: () => void;
 }
 
 /** Fired on `window` when the curtain is opened, so the player can start. */
 export const ENTER_EVENT = "atelier:enter";
 
-/** Long enough for the object to take the middle of the frame. */
-export const EXIT_MS = 820;
-/** A page change with no object to follow only has to clear the text. */
+/** Long enough for the camera to be well on its way, short enough not to wait for. */
+export const EXIT_MS = 680;
+/** Going back out needs less of a run-up: there is nothing to line up with. */
+const OUT_MS = 420;
+/** A page change with no journey in it only has to clear the text. */
 const FADE_MS = 300;
 
 const Context = createContext<SceneState | null>(null);
 
+/** Someone counting their megabytes: the pictures are a fiftieth of the world. */
+const savesData = () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+
 let webglSupport: boolean | null = null;
 function hasWebGL() {
+  if (webglSupport === null && savesData()) webglSupport = false;
   if (webglSupport === null) {
     try {
-      const canvas = document.createElement("canvas");
-      webglSupport = Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+      // Drawn by the processor instead of a graphics card, it would crawl.
+      webglSupport = Boolean(document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true }));
     } catch {
       webglSupport = false;
     }
@@ -84,7 +95,10 @@ export function SceneProvider({ children }: { children: ReactNode }) {
   // Anyone landing straight on a section never sees the door, so there is
   // nothing to open — treat them as already inside.
   const [entered, setEntered] = useState(() => pathname !== "/");
-  const webgl = useSyncExternalStore(noSubscription, hasWebGL, () => true);
+  const supported = useSyncExternalStore(noSubscription, hasWebGL, () => true);
+  const [gaveUp, setGaveUp] = useState(false);
+  const webgl = supported && !gaveUp;
+  const giveUp = useCallback(() => setGaveUp(true), []);
 
   const enterSite = useCallback(() => {
     setEntered(true);
@@ -100,12 +114,12 @@ export function SceneProvider({ children }: { children: ReactNode }) {
         router.push(href);
         return;
       }
-      const target = objectForPath(path);
+      const target = path === "/" ? "hub" : objectForPath(path);
       const travels = target !== null && target !== objectForPath(pathname);
       setExiting(true);
       setLeaving(travels ? target : null);
       router.prefetch(href);
-      exitTimer.current = window.setTimeout(() => router.push(href), travels ? EXIT_MS : FADE_MS);
+      exitTimer.current = window.setTimeout(() => router.push(href), !travels ? FADE_MS : target === "hub" ? OUT_MS : EXIT_MS);
     },
     [pathname, reduced, router],
   );
@@ -136,6 +150,9 @@ export function SceneProvider({ children }: { children: ReactNode }) {
       if (e.pointerType === "touch") return;
       input.x = (e.clientX / window.innerWidth) * 2 - 1;
       input.y = 1 - (e.clientY / window.innerHeight) * 2;
+      input.px = e.clientX;
+      input.py = e.clientY;
+      input.over = true;
     };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
@@ -154,8 +171,9 @@ export function SceneProvider({ children }: { children: ReactNode }) {
       entered,
       enterSite,
       webgl,
+      giveUp,
     }),
-    [pathname, leaving, exiting, go, prefetch, entered, enterSite, webgl],
+    [pathname, leaving, exiting, go, prefetch, entered, enterSite, webgl, giveUp],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

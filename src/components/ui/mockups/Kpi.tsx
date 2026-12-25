@@ -201,9 +201,9 @@ export function KpiMockup() {
       <header className="shrink-0 px-8 pb-4 pt-5" style={{ borderBottom: `1px solid ${INK.line}` }}>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-[20px] font-semibold tracking-tight">
+            <h2 className="text-[20px] font-semibold tracking-tight">
               {tech === "4G" ? "📱" : "📊"} {tech} KPI Dashboard
-            </h1>
+            </h2>
             <p className="mt-0.5 text-[12.5px]" style={{ color: INK.muted }}>
               Cluster {cluster} · last update {stamp}
             </p>

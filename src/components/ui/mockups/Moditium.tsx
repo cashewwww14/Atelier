@@ -154,7 +154,7 @@ export function ModitiumMockup() {
             `/api/preview?title=${encodeURIComponent(target.title)}&artist=${encodeURIComponent(target.artist)}`,
           );
           if (res.ok) {
-            const data = (await res.json()) as { previewUrl?: string; artworkUrl?: string | null };
+            const data = (await res.json()) as { previewUrl?: string | null; artworkUrl?: string | null };
             url = data.previewUrl ?? undefined;
             if (data.artworkUrl) setArtwork((a) => ({ ...a, [target.id]: data.artworkUrl! }));
           }
@@ -229,7 +229,7 @@ export function ModitiumMockup() {
         style={{ borderBottom: `1px solid ${INK.line}` }}
       >
         <div className="flex items-baseline gap-3">
-          <h1 className="text-[21px] font-semibold tracking-[-0.02em]">Moditium</h1>
+          <h2 className="text-[21px] font-semibold tracking-[-0.02em]">Moditium</h2>
           <span className="text-[12px]" style={{ color: INK.muted }}>
             mood-first recommendations
           </span>

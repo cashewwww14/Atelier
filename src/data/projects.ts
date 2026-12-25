@@ -16,12 +16,25 @@ export interface CaseStudy {
   credit: string;
 }
 
+/** What sort of work it was. `one` is how a single project says it. */
+export const DISCIPLINES = [
+  { id: "web", label: "Web apps", one: "web app" },
+  { id: "ai", label: "AI & ML", one: "AI" },
+  { id: "data", label: "Data", one: "data" },
+  { id: "experiment", label: "Experiments", one: "experiment" },
+] as const;
+
+export type Discipline = (typeof DISCIPLINES)[number]["id"];
+
 export interface Project {
   id: string;
   title: string;
   kicker: string;
+  /** What was wrong before it existed. */
+  problem: string;
   year: string;
   role: string;
+  disciplines: Discipline[];
   frame: Frame;
   /** Accent for this project's chrome. Verified ≥ 4.5:1 on the app surface. */
   accent: string;
@@ -54,8 +67,11 @@ export const projects: Project[] = [
     id: "hero",
     title: "HERO",
     kicker: "Days of reading regulations, brought down toward hours",
+    problem:
+      "Every draft regulation that reaches the department needs a written response from an IT point of view, and each one took two to three working days by hand.",
     year: "2026",
     role: "Project Manager & Business Analyst",
+    disciplines: ["web", "ai", "data"],
     frame: "browser",
     accent: "#A62B25",
     status: "Capstone, in acceptance testing with OJK",
@@ -143,8 +159,10 @@ export const projects: Project[] = [
     id: "moment",
     title: "MoMent",
     kicker: "Money you can finally account for",
+    problem: "Spending gets forgotten before it gets recorded.",
     year: "2026",
     role: "Full-stack",
+    disciplines: ["web", "ai"],
     frame: "phone",
     accent: "#1F7A68",
     summary:
@@ -169,8 +187,10 @@ export const projects: Project[] = [
     id: "edisiplin",
     title: "e-Disiplin",
     kicker: "Case files that stop vanishing into email threads",
+    problem: "Conduct cases ran on email attachments and a shared folder, and case files got lost in the threads.",
     year: "2026",
     role: "Full-stack",
+    disciplines: ["web"],
     frame: "browser",
     accent: "#2F5F8A",
     summary:
@@ -194,8 +214,10 @@ export const projects: Project[] = [
     id: "moditium",
     title: "Moditium",
     kicker: "Recommendations that read mood, not just genre",
+    problem: "Genre alone says little about how a track feels.",
     year: "2025",
     role: "ML & Frontend",
+    disciplines: ["web", "ai"],
     frame: "browser",
     accent: "#8A4A7D",
     award: "Registered copyright — DJKI EC002026029567",
@@ -221,8 +243,10 @@ export const projects: Project[] = [
     id: "cv-analyzer",
     title: "re-CV Analyzer",
     kicker: "Sorting a stack of applications without reading all of them",
+    problem: "Someone had to read every application in the stack to know which ones matched the role.",
     year: "2025",
     role: "Backend & Infra",
+    disciplines: ["web", "ai"],
     frame: "browser",
     accent: "#8A5A22",
     summary:
@@ -249,8 +273,11 @@ export const projects: Project[] = [
     id: "kpi",
     title: "Network KPI",
     kicker: "A weekly report that used to eat a working day",
+    problem:
+      "A week of 4G and 5G cell metrics lived in a spreadsheet, and the weekly report on them ate a working day.",
     year: "2025",
     role: "Data & Automation",
+    disciplines: ["data"],
     frame: "browser",
     accent: "#4A6B3F",
     summary:
@@ -277,8 +304,10 @@ export const projects: Project[] = [
     id: "floor-socket",
     title: "Floor Socket 3D",
     kicker: "Writing the rasteriser before reaching for one",
+    problem: "Libraries like Three.js hide the shaders, the matrices and the lighting. The point was to write them.",
     year: "2025",
     role: "Graphics",
+    disciplines: ["experiment"],
     frame: "browser",
     accent: "#4A5490",
     summary:
@@ -301,8 +330,10 @@ export const projects: Project[] = [
     id: "news-portal",
     title: "News Portal",
     kicker: "The first one — plain PHP, no framework",
+    problem: "A news site needs writers, admins and a publishing flow, and I did not know a framework yet.",
     year: "2024",
     role: "Full-stack",
+    disciplines: ["web"],
     frame: "browser",
     accent: "#8A473C",
     summary:

@@ -1,100 +1,84 @@
 "use client";
 
-import Image from "next/image";
-import type { CSSProperties } from "react";
-import { HUB, type HubObject } from "@/data/hub";
+import { useMemo, useSyncExternalStore, type CSSProperties } from "react";
+import { HUB, type HubPlace } from "@/data/hub";
 import { profile } from "@/data/profile";
 import { useScene } from "@/lib/scene-state";
-import { input, useStage } from "@/lib/stage";
+import { input } from "@/lib/stage";
+import { signFor } from "@/world/signs";
+import type { Window } from "@/world/view";
 import { Preloader } from "./ui/Preloader";
 import { SceneLink } from "./ui/SceneLink";
 import { SplitText } from "./ui/SplitText";
-import { ObjectStage } from "./ui/Stage";
+import { WorldPicture } from "./ui/WorldPicture";
 
-/**
- * How each object is given room in the line-up. Heights are shares of the
- * line-up's own height, so the relative sizes hold at every window; the scene
- * then fits each model inside whatever box this produces.
- */
-const SLOT: Record<string, { grow: number; tall: string; cell: string }> = {
-  about: { grow: 0.8, tall: "wide:h-[94%] h-[84%]", cell: "col-span-2 order-1" },
-  work: { grow: 1.6, tall: "wide:h-[62%] h-[82%]", cell: "col-span-3 order-4" },
-  craft: { grow: 1, tall: "wide:h-[74%] h-[70%]", cell: "col-span-2 order-3" },
-  contact: { grow: 1.5, tall: "wide:h-[86%] h-full", cell: "col-span-3 order-5" },
+const onResize = (fn: () => void) => {
+  window.addEventListener("resize", fn);
+  return () => window.removeEventListener("resize", fn);
 };
 
+/** The window's size, or null while there is no window. */
+function useWindow(): Window | null {
+  const size = useSyncExternalStore(onResize, () => `${window.innerWidth} ${window.innerHeight}`, () => "");
+  return useMemo(() => {
+    if (!size) return null;
+    const [width, height] = size.split(" ").map(Number);
+    return { width, height };
+  }, [size]);
+}
+
 /**
- * The hub: a name, and a line-up standing under it.
+ * The hub: a name, and the world it belongs to.
  *
- * Everything shares one ground line. The objects are the navigation — each cell
- * is a real link whose box is also the stage its model stands in, so the label
- * always sits directly under the thing it names and the whole of it can be
- * hovered, tapped or tabbed to.
+ * Three layers. The name is on the page itself, behind the canvas, so the tower
+ * and the treetops stand in front of it. The world is drawn over that. And the
+ * four places in it are named by real links laid over the drawing, each one as
+ * large as the thing it names, so the whole of it can be hovered, tapped or
+ * tabbed to.
  */
 export function Hub() {
-  const { exiting, entered } = useScene();
-  const figure = useStage("hub:figure");
-  const [about, work, craft, contact] = HUB;
+  const { exiting, entered, webgl } = useScene();
+  const win = useWindow();
 
   return (
     <main
-      className="hub pointer-events-none relative h-[100svh] min-h-[560px] w-full overflow-hidden"
+      className="hub pointer-events-none relative h-[100svh] w-full overflow-hidden"
       data-entered={entered || undefined}
       data-leaving={exiting || undefined}
     >
       <Preloader />
 
-      <div inert={!entered} className="hub-content absolute inset-0 flex flex-col px-[var(--shell-pad)]">
-        <div className="hub-words pt-[clamp(1.25rem,3.6svh,2.6rem)]">
-          <h1 className="font-display text-[min(17.4vw,11svh)] leading-[0.86] tracking-[-0.03em] text-ink wide:whitespace-nowrap wide:text-center wide:text-[min(9.7vw,19svh)] wide:leading-[0.92]">
-            <SplitText text={profile.name} by="letter" play={entered} delay={420} />
-          </h1>
-          <div className="hub-line mt-4 flex flex-wrap items-baseline justify-between gap-x-8 text-[clamp(0.95rem,1.25vw,1.12rem)] text-body wide:mt-[3.6svh]">
-            <p>{profile.role}</p>
-            <p className="hidden text-muted lg:wide:block">{profile.tagline}</p>
-            <p className="hidden text-muted wide:block">{profile.location}</p>
-          </div>
+      <header inert={!entered} className="hub-words px-[var(--shell-pad)] pt-[clamp(1.1rem,2.9svh,2rem)]">
+        <div className="hub-line hidden items-baseline justify-between gap-x-8 whitespace-nowrap font-display text-[clamp(1.05rem,1.35vw,1.4rem)] leading-tight text-body wide:flex">
+          <p className="flex-1">{profile.role}</p>
+          <p className="hidden italic text-muted lg:block">{profile.tagline}</p>
+          <p className="flex-1 text-right">{profile.location}</p>
         </div>
-
-        <nav
-          aria-label="Sections"
-          className="mt-[2svh] grid min-h-0 flex-1 grid-cols-6 grid-rows-[1.25fr_1fr] gap-x-2 gap-y-3 wide:flex wide:items-stretch wide:gap-x-[1.5vw]"
-        >
-          <Slot item={about} />
-          <Slot item={work} />
-
-          {/* The figure is a 2D illustration, not a model — it carries far more
-              character than the model budget could have bought. */}
-          <div className="order-2 col-span-2 flex min-h-0 flex-col justify-end wide:order-none wide:flex-[1.15]">
-            <div ref={figure} className="hub-figure relative min-h-0 flex-1">
-              <Image
-                src="/figure.webp"
-                alt="Illustration of Ahmad Zaky sitting on a stack of books, a laptop balanced on his head"
-                fill
-                preload
-                sizes="(max-aspect-ratio: 1/1) 34vw, 22vw"
-                className="select-none object-contain object-bottom"
-              />
-            </div>
-            <span aria-hidden className="block h-0 wide:h-[5rem]" />
-          </div>
-
-          <Slot item={craft} />
-          <Slot item={contact} />
-        </nav>
-
-        {/* The player owns the right of this band; see NowPlaying. */}
-        <p className="hub-hint label flex h-[5.6rem] shrink-0 items-center sm:h-[7rem] wide:h-[6.4rem]">
-          <span className="hidden wide:inline">Pick something up to begin</span>
+        <h1 className="font-display text-[min(17.4vw,10.6svh)] leading-[0.86] tracking-[-0.03em] text-ink wide:whitespace-nowrap wide:text-center wide:text-[min(9.7vw,18svh)] wide:leading-[0.92]">
+          <SplitText text={profile.name} by="letter" play={entered} delay={360} />
+        </h1>
+        <p className="hub-line mt-3 font-display text-[clamp(1.05rem,2.6vw,1.5rem)] leading-[1.15] text-body wide:hidden">
+          {profile.role}
         </p>
-      </div>
+        <p className="sr-only">
+          A small world cut from paper, with four places in it and a path between them. {profile.shortName} sits in the middle, on a pile of books.
+        </p>
+      </header>
+
+      {!webgl && win && <WorldPicture win={win} />}
+
+      <nav inert={!entered} aria-label="Places" className="absolute inset-0 z-10">
+        {HUB.map((item, i) => (
+          <PlaceLink key={item.id} item={item} win={win} order={i} />
+        ))}
+      </nav>
     </main>
   );
 }
 
-function Slot({ item }: { item: HubObject }) {
+function PlaceLink({ item, win, order }: { item: HubPlace; win: Window | null; order: number }) {
   const { prefetch } = useScene();
-  const slot = SLOT[item.id];
+  const sign = useMemo(() => win && signFor(item.id, win), [item.id, win]);
   const wake = () => {
     input.hovered = item.id;
     prefetch(item.href);
@@ -110,17 +94,30 @@ function Slot({ item }: { item: HubObject }) {
       onPointerLeave={rest}
       onFocus={wake}
       onBlur={rest}
-      className={`hub-slot group pointer-events-auto flex min-h-0 flex-col justify-end wide:order-none wide:flex-[var(--grow)] ${slot.cell}`}
-      style={{ "--grow": slot.grow } as CSSProperties}
+      className="hub-place group pointer-events-auto absolute flex flex-col items-center justify-end"
+      style={
+        {
+          "--order": order,
+          "--leader": `${sign?.leader ?? 0}px`,
+          "--aside": `${sign?.aside ?? 0}px`,
+          left: sign?.left,
+          top: sign?.top,
+          width: sign?.width,
+          height: sign?.height,
+          // The server does not know the window, so until there is one they are nowhere.
+          visibility: sign ? undefined : "hidden",
+        } as CSSProperties
+      }
     >
-      <span className="flex min-h-0 flex-1 items-end">
-        <ObjectStage slot="hub" id={item.id} className={`w-full ${slot.tall}`} />
-      </span>
-      <span className="hub-label flex shrink-0 flex-col items-center pt-3 text-center wide:h-[5rem] wide:pt-6">
-        <span className="nav-link font-display text-[clamp(1.2rem,1.9vw,1.75rem)] leading-none text-ink">
+      <span className="hub-label relative flex h-[52px] flex-col items-center text-center">
+        <span aria-hidden className="hub-leader" />
+        <span className="nav-link whitespace-nowrap font-display text-[clamp(1.45rem,max(2vw,2svh),1.85rem)] leading-none text-ink">
           {item.label}
         </span>
-        <span className="mt-1.5 text-[13px] leading-tight text-muted wide:text-[14px]">{item.caption}</span>
+        <span className="hub-caption mt-1 font-display text-[clamp(0.98rem,max(1.2vw,1.25svh),1.1rem)] italic leading-tight text-body">
+          <span>{item.place}</span>
+          <span aria-hidden>{item.caption}</span>
+        </span>
       </span>
     </SceneLink>
   );

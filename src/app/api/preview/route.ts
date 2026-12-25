@@ -25,10 +25,11 @@ export async function GET(request: Request) {
 
     if (!result) {
       // Found nothing confident enough to be the right recording. Saying so is
-      // better than handing back a karaoke version.
+      // better than handing back a karaoke version. It is an answer, not a
+      // failure, so it is not sent as one: a 404 lands in the visitor's console.
       return NextResponse.json(
-        { error: "no-confident-match", source: hasMusicKit() ? "musickit" : "itunes" },
-        { status: 404, headers: { "Cache-Control": "public, max-age=86400" } },
+        { previewUrl: null, artworkUrl: null, reason: "no-confident-match", source: hasMusicKit() ? "musickit" : "itunes" },
+        { headers: { "Cache-Control": "public, max-age=86400" } },
       );
     }
 

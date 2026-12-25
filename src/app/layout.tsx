@@ -4,8 +4,10 @@ import { SceneRoot } from "@/components/canvas/SceneRoot";
 import { Foliage } from "@/components/ui/Foliage";
 import { NowPlaying } from "@/components/ui/NowPlaying";
 import { SiteNav } from "@/components/ui/SiteNav";
+import { StageGhost } from "@/components/ui/Stage";
 import { SceneProvider } from "@/lib/scene-state";
 import { profile } from "@/data/profile";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Old-world and bookish, to sit with marble, carved wood and paper. Fraunces
@@ -33,19 +35,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "http://localhost:3210",
-  ),
-  title: `${profile.name} — ${profile.role}`,
-  description:
-    "An interactive portfolio: a workshop laid out on a cream field, holding systems that were built and used.",
-  openGraph: {
-    title: `${profile.name} — ${profile.role}`,
-    description: "An interactive portfolio.",
-    type: "website",
-  },
+  metadataBase: new URL(SITE_URL),
+  authors: [{ name: profile.name, url: profile.github.url }],
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -57,20 +49,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${garamond.variable} ${inter.variable} ${karla.variable}`}>
       <body className="antialiased">
-        {/* The scene and the drifting leaves are mounted once, above the root
-            background and beneath every page. Navigation changes only what is
-            drawn on top of them, which is what lets an object fly out of the
-            hub and still be the same object when its page opens. */}
+        {/* The world and the drifting leaves are mounted once and never
+            unmounted. Navigation changes only the pages around them, which is
+            what lets one camera leave the hub and arrive in a section.
+
+            Pages stack themselves: what belongs behind the canvas (the name on
+            the hub) stays at the bottom, everything meant to be read or
+            pressed asks for `z-10`. This wrapper must not have a z-index of
+            its own, or neither could reach past it. */}
         <SceneProvider>
           <Foliage />
           <SceneRoot />
-          {/* Transparent to the pointer by default. This layer covers the whole
-              viewport, and an element with `pointer-events: auto` hit-tests
-              across its entire box whether or not it paints anything — which
-              silently swallowed every hover meant for the 3D objects beneath.
-              Pages re-enable it on the parts that are actually interactive. */}
-          <div className="pointer-events-none relative z-10">{children}</div>
           <SiteNav />
+          <div className="pointer-events-none">{children}</div>
+          <StageGhost />
           <NowPlaying />
         </SceneProvider>
       </body>

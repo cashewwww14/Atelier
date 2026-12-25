@@ -45,6 +45,9 @@ export function BrowserFrame({ url, accent, children }: BrowserFrameProps) {
       </div>
 
       {children}
+
+      {/* A bottom rail, for the grass to grow over instead of the interface. */}
+      <div className="h-2.5 sm:h-3.5" style={{ borderTop: "1px solid var(--color-rule)" }} />
     </div>
   );
 }

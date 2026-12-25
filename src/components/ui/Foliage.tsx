@@ -242,7 +242,7 @@ function Leaf({ geometry, size }: { geometry: LeafGeometry; size: number }) {
   );
 }
 
-export function Foliage({ count = 16, seed = 0x1eaf }: { count?: number; seed?: number }) {
+export function Foliage({ count = 11, seed = 0x1eaf }: { count?: number; seed?: number }) {
   const reduced = useReducedMotion();
   const { onHub } = useScene();
 
@@ -284,7 +284,7 @@ export function Foliage({ count = 16, seed = 0x1eaf }: { count?: number; seed?: 
         left: rand() * 150 - 25,
         top: rand() * 150 - 25,
         // Maples carry more detail, so they need the size to show it.
-        size: (isMaple ? 34 : 24) + rand() * 40,
+        size: (isMaple ? 20 : 15) + rand() * 16,
         // Very long, heavily staggered cycles. Between this and the distance,
         // no two leaves are ever at a comparable point in their track.
         delay: -rand() * 140,
@@ -314,7 +314,7 @@ export function Foliage({ count = 16, seed = 0x1eaf }: { count?: number; seed?: 
     // words is a distraction before it is an atmosphere.
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-[1] overflow-hidden transition-opacity duration-1000"
+      className="pointer-events-none fixed inset-0 z-[1] overflow-hidden transition-opacity duration-1000 print:hidden"
       style={{ opacity: onHub ? 1 : 0.2 }}
     >
       {leaves.map((leaf, i) => (

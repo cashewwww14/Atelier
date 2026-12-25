@@ -27,22 +27,26 @@ mkdir -p "$OUT"
 # The marble bust (patung-setengah.glb) is not listed: its source is not the
 # "Patung setengah jadi" in the asset folder, which is a different, wooden one.
 ASSETS=(
-  # The four objects that are the navigation.
+  # The four places, and what each is built around.
   "Tiang totem|tiang-totem|0|1024"
+  "Kabin bengkel|kabin-bengkel|0|1024"
   "Meja kerja|meja-kerja|0|1024"
   "Gapura|gapura|0|1024"
   # The door.
-  "Gerbang ranting|gerbang-ranting|0.03|1024"
-  # Props, loaded only when their part of a page comes near.
-  "Dinding perkakas|dinding-perkakas|0|1024"
-  "Batu rune|batu-rune|0.05|1024"
-  "Tiang penunjuk|tiang-penunjuk|0.03|1024"
-  # Flowers at the feet of the hub objects. Small on screen, so small on disk.
+  "Gerbang ranting|gerbang-ranting|0.016|1024"
+  # What stands around them. Small in the frame, so small on disk.
+  "Batu rune|batu-rune|0.03|768"
+  "Tiang penunjuk|tiang-penunjuk|0.014|768"
+  "Sumur batu|sumur-batu|0.02|512"
+  "Jembatan|jembatan|0|512"
+  "Pagar kayu|pagar-kayu|0|512"
   "Harebell|harebell|0.14|512"
   "Daisy|daisy|0.14|512"
-  "Cornflower|cornflower|0.14|512"
-  # Not used by any page at the moment.
-  # "Kabin bengkel|kabin-bengkel|0|1024"
+  "Cornflower|cornflower|0.14|384"
+  "Buttercup|buttercup|0.14|384"
+  "Forget-me-not|forget-me-not|0.14|384"
+  # Loaded only by the page that shows it.
+  "Dinding perkakas|dinding-perkakas|0|1024"
 )
 
 convert() {

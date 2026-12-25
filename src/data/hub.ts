@@ -1,17 +1,15 @@
 import { projects } from "./projects";
 
-export interface HubObject {
-  id: string;
-  model: string;
-  /** Still image of the model, for browsers without WebGL. */
-  poster: string;
+export interface HubPlace {
+  /** Named for the route. The same id in `src/world/layout.ts` is where it stands. */
+  id: "about" | "work" | "craft" | "contact";
   /** Where clicking it goes. */
   href: string;
   label: string;
+  /** What it is on the map. */
+  place: string;
+  /** What is found there. */
   caption: string;
-  /** Resting turn and pitch, so the four objects do not read as a rigid row. */
-  yaw: number;
-  pitch: number;
 }
 
 const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
@@ -20,66 +18,32 @@ const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "E
 export const WORK_TITLE = `${NUMBERS[projects.length] ?? projects.length} things off the bench`;
 
 /**
- * These four objects are the navigation, in the order they stand.
+ * The four places in the world are the navigation, in the order the path
+ * reaches them.
  *
- * Each one stands for the section it opens: the carved totem for a history told
- * in tiers, the workbench for what has been made on it, the bust for the craft,
- * and the gapura — the gate you pass through to visit someone — for contact.
- *
- * Where they stand is the page's business; see `src/lib/stage.ts`. Ids are
- * named for the route, not the model, so a model can be swapped freely.
+ * Each stands for the section it opens. The observatory, a carved tower told in
+ * tiers, for a history and the direction it points in. The workshop for what
+ * has been built there. The library, a marble head on a pile of books, for what
+ * is known. And the gateway, the gate you pass through to visit someone, for
+ * getting in touch.
  */
-export const HUB: HubObject[] = [
-  {
-    id: "about",
-    model: "/models/tiang-totem.glb",
-    poster: "/posters/tiang-totem.webp",
-    href: "/about",
-    label: "About",
-    caption: "Who works here",
-    yaw: 0.5,
-    pitch: 0.1,
-  },
-  {
-    id: "work",
-    model: "/models/meja-kerja.glb",
-    poster: "/posters/meja-kerja.webp",
-    href: "/work",
-    label: "Work",
-    caption: WORK_TITLE,
-    yaw: 0.42,
-    pitch: 0.16,
-  },
-  {
-    id: "craft",
-    model: "/models/patung-setengah.glb",
-    poster: "/posters/patung-setengah.webp",
-    href: "/craft",
-    label: "Craft",
-    caption: "What he works with",
-    yaw: -0.5,
-    pitch: 0.05,
-  },
-  {
-    id: "contact",
-    model: "/models/gapura.glb",
-    poster: "/posters/gapura.webp",
-    href: "/contact",
-    label: "Contact",
-    caption: "The way to reach him",
-    yaw: -0.46,
-    pitch: 0.1,
-  },
+export const HUB: HubPlace[] = [
+  { id: "about", href: "/about", label: "About", place: "The Observatory", caption: "Who works here" },
+  { id: "work", href: "/work", label: "Work", place: "The Workshop", caption: WORK_TITLE },
+  { id: "craft", href: "/craft", label: "Craft", place: "The Library", caption: "What he works with" },
+  { id: "contact", href: "/contact", label: "Contact", place: "The Gateway", caption: "The way to reach him" },
 ];
 
-export const hubObject = (id: string) => HUB.find((h) => h.id === id);
+export const hubPlace = (id: string) => HUB.find((h) => h.id === id);
 
-/** Which object owns a given route, or null on the hub. */
+/** Which place a given route belongs to, or null on the hub. */
 export function objectForPath(pathname: string) {
+  // The sheet you are handed at the gate.
+  if (pathname === "/resume") return "contact";
   return HUB.find((h) => pathname === h.href || pathname.startsWith(`${h.href}/`))?.id ?? null;
 }
 
-/** The section that follows, wrapping round. Its object waits at the page's end. */
+/** The section that follows, wrapping round. Its place waits at the page's end. */
 export function sectionAfter(id: string) {
   const i = HUB.findIndex((h) => h.id === id);
   return HUB[(i + 1) % HUB.length];

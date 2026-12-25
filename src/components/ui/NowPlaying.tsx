@@ -184,7 +184,7 @@ export function NowPlaying() {
        the top, where on a phone it covered the back button completely. The hub
        keeps a band along its lower edge clear for it. */
     <div
-      className="pointer-events-auto fixed bottom-3 right-3 z-50 overflow-hidden rounded-xl border border-rule bg-surface shadow-[0_14px_34px_-20px_rgb(87_75_59_/_0.5)] sm:bottom-5 sm:right-5 sm:w-[318px]"
+      className="pointer-events-auto fixed bottom-3 right-3 z-50 print:hidden overflow-hidden rounded-xl border border-rule bg-surface shadow-[0_14px_34px_-20px_rgb(87_75_59_/_0.5)] roomy:bottom-5 roomy:right-5 roomy:w-[318px]"
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
       onFocus={() => setExpanded(true)}
@@ -192,11 +192,11 @@ export function NowPlaying() {
     >
       <div className="flex items-center gap-2.5 p-1.5">
         {/* Kept visible and unobscured, as YouTube's terms require. */}
-        <div className="relative aspect-video w-[88px] shrink-0 overflow-hidden rounded-lg bg-paper sm:w-[104px]">
+        <div className="relative aspect-video w-[88px] shrink-0 overflow-hidden rounded-lg bg-paper roomy:w-[104px]">
           <div ref={host} className="absolute inset-0 h-full w-full [&>iframe]:h-full [&>iframe]:w-full" />
         </div>
 
-        <div className="hidden min-w-0 flex-1 sm:block">
+        <div className="hidden min-w-0 flex-1 roomy:block">
           <p className="flex items-center gap-2 text-[13px] leading-tight text-ink">
             <span className="truncate">{music.title}</span>
           </p>

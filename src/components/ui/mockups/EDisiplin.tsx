@@ -289,7 +289,7 @@ export function EDisiplinMockup() {
           {view === "dashboard" ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h1 className="text-[22px] font-bold text-gray-900">Dashboard</h1>
+                <h2 className="text-[22px] font-bold text-gray-900">Dashboard</h2>
                 <p className="text-[11px] text-gray-400">
                   Total kasus terdaftar:{" "}
                   <span className="font-bold text-gray-700">{CASES.length + 62}</span>
@@ -402,9 +402,9 @@ export function EDisiplinMockup() {
             </div>
           ) : (
             <div className="space-y-3">
-              <h1 className="text-[22px] font-bold text-gray-900">
+              <h2 className="text-[22px] font-bold text-gray-900">
                 {view === "rekap" ? "Rekap Pelanggaran" : NAV.find((n) => n.id === view)?.label}
-              </h1>
+              </h2>
 
               {view === "rekap" ? (
                 <div className="rounded-lg border border-gray-100 bg-white shadow-sm">
