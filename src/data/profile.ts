@@ -10,7 +10,7 @@ export const profile = {
 
   education: {
     school: "Institut Teknologi Sepuluh Nopember",
-    degree: "BSc Informatics Engineering",
+    degree: "Informatics Engineering, final year",
     gpa: "3.70 / 4.00",
     period: "Aug 2023 — Aug 2027",
   },
