@@ -22,7 +22,8 @@ export const profile = {
 
   experience: [
     {
-      org: "Otoritas Jasa Keuangan × ITS",
+      org: "Otoritas Jasa Keuangan",
+      logo: { src: "/logos/ojk.png", w: 298, h: 120, d: 36 },
       role: "Project Manager & Business Analyst, capstone",
       period: "Aug — Dec 2026",
       place: "Surabaya",
